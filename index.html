@@ -1,0 +1,1844 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f5ec">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.github.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>日常用量账本</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <style>:root {
+  color-scheme: light;
+  --bg: #f5f5ec;
+  --surface: #fffef9;
+  --ink: #192b25;
+  --muted: #53645b;
+  --border: #dbdfd3;
+  --accent: #255745;
+  --dark: #173a31;
+  --lime: #dceba8;
+  --soft: #eef1e4;
+  --warn: #8a442a;
+  --radius: 22px;
+  --nav-height: 66px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  line-height: 1.55;
+  -webkit-tap-highlight-color: transparent;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; }
+button, input, select { font: inherit; color: inherit; }
+button, input, select { min-height: 44px; }
+button { cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
+  outline: 3px solid #6c8e50; outline-offset: 3px;
+}
+button, a { touch-action: manipulation; }
+a { color: var(--accent); text-underline-offset: .2em; }
+[hidden] { display: none !important; }
+h1, h2, h3, p { margin: 0; }
+h2 { font-size: 1.23rem; letter-spacing: -.025em; line-height: 1.25; }
+h3 { font-size: 1rem; line-height: 1.35; }
+.muted { color: var(--muted); }
+.small { font-size: .83rem; }
+.warn { color: var(--warn); }
+.num { font-variant-numeric: tabular-nums; }
+.shell { width: min(100% - 48px, 1060px); margin-inline: auto; }
+.site-header { border-bottom: 1px solid var(--border); }
+.header-inner { min-height: 75px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.brand, .connection, .navigation button {
+  appearance: none; border: 0; background: transparent; display: inline-flex;
+  align-items: center; justify-content: center; white-space: nowrap;
+}
+.brand { padding: 0; gap: 10px; font-weight: 760; letter-spacing: -.04em; font-size: 1.09rem; }
+.brand-mark {
+  display: grid; align-content: center; justify-items: start; gap: 3px; width: 32px; height: 32px;
+  padding-left: 8px; border-radius: 10px; background: var(--accent);
+}
+.brand-mark i { background: var(--lime); height: 2px; width: 16px; border-radius: 3px; }
+.brand-mark i:nth-child(2) { width: 11px; }
+.brand-mark i:nth-child(3) { width: 14px; }
+.navigation { display: flex; align-items: center; gap: 5px; }
+.navigation button { color: var(--muted); padding: 0 17px; border-radius: 11px; gap: 7px; font-size: .9rem; font-weight: 650; }
+.navigation button[aria-current="page"] { background: var(--soft); color: var(--accent); }
+.connection { font-size: .77rem; color: var(--muted); padding: 0 7px; gap: 6px; }
+.dot { height: 7px; width: 7px; border-radius: 50%; background: #839187; flex: none; }
+.connection[data-state="ok"] .dot { background: #54813f; }
+.connection[data-state="error"] .dot { background: #ad532e; }
+.nav-icon { height: 13px; width: 14px; display: inline-block; position: relative; }
+.nav-icon::before, .nav-icon::after { content: ""; position: absolute; }
+.nav-today { border: 1.5px solid currentColor; border-radius: 3px; }
+.nav-today::before { inset: 4px 3px auto; height: 1px; background: currentColor; box-shadow: 0 3px currentColor; }
+.nav-stock { border: 1.5px solid currentColor; border-radius: 2px; height: 11px; }
+.nav-stock::before { inset: 2px -1px auto; height: 1.5px; background: currentColor; }
+.nav-report { border-bottom: 1.5px solid currentColor; }
+.nav-report::before { width: 2px; height: 5px; background: currentColor; bottom: 2px; left: 2px; box-shadow: 4px -2px currentColor, 8px -4px currentColor; }
+.nav-settings { border: 1.5px solid currentColor; border-radius: 50%; width: 13px; }
+.nav-settings::before { inset: 3px; border: 1px solid currentColor; border-radius: 50%; }
+.main { padding-block: 32px 55px; }
+.page-title { font-size: clamp(1.85rem, 3.8vw, 2.7rem); line-height: 1.17; letter-spacing: -.05em; font-weight: 770; }
+.page-heading { margin: 8px 0 23px; display: flex; align-items: end; justify-content: space-between; gap: 15px; }
+.page-heading p { margin-top: 8px; color: var(--muted); font-size: .92rem; }
+.button, .inline-button, .quiet {
+  min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
+  padding: 0 14px; gap: 7px; border: 1px solid var(--border); border-radius: 11px;
+  font-size: .88rem; font-weight: 670; background: var(--surface); text-decoration: none;
+}
+.button.primary { color: #fffef9; background: var(--accent); border-color: var(--accent); }
+.button.secondary { background: var(--soft); color: var(--accent); border-color: var(--soft); }
+.inline-button { background: var(--soft); color: var(--accent); border: 0; min-width: 50px; }
+.quiet { background: transparent; color: var(--accent); border-color: transparent; padding-inline: 7px; }
+.quiet.danger { color: var(--warn); }
+.button:hover, .inline-button:hover, .quiet:hover { filter: brightness(.96); }
+.food-categories, .settings-grid, .inventory-grid {
+  display: grid; gap: 17px; grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.food-categories { align-items: start; }
+.panel { border: 1px solid var(--border); border-radius: var(--radius); padding: 21px; background: var(--surface); min-width: 0; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 11px; }
+.section-head p { font-size: .81rem; color: var(--muted); margin-top: 4px; }
+.section-link { flex: none; }
+.food-total-bar { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 13px; background: var(--dark); color: white; }
+.food-total-bar h2 { font-size: 1rem; flex: none; }
+.food-total-bar strong { font-size: 1.34rem; color: var(--lime); text-align: right; overflow-wrap: anywhere; }
+.food-ledger .section-head { margin-bottom: 9px; }
+.food-subtotal { font-size: .96rem; color: var(--accent); text-align: right; overflow-wrap: anywhere; }
+.food-line + .food-line { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+.food-primary, .food-secondary { display: grid; gap: 9px; align-items: end; }
+.food-primary { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) 38px; }
+.food-secondary { grid-template-columns: minmax(0, 1fr) minmax(0, .7fr) minmax(0, 1.2fr); }
+.food-primary input[name="cost"] { text-align: right; }
+.food-ledger details { font-size: .82rem; color: var(--muted); margin-top: 3px; }
+.food-ledger summary { cursor: pointer; min-height: 33px; align-content: center; color: var(--accent); }
+.food-ledger details .form-row { margin-top: 6px; }
+.food-remove { width: 38px; padding: 0; font-size: 1.3rem; font-weight: 500; color: var(--muted); }
+.food-remove:hover { color: var(--warn); }
+.food-add { display: flex; width: 100%; background: var(--soft); border: 1px dashed #9dab9a; color: var(--accent); margin-top: 5px; }
+.food-line-error { margin-top: 4px; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.row {
+  display: flex; gap: 10px; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid #eaebe3; min-height: 61px; padding: 7px 0;
+}
+.row:last-child { border-bottom: 0; }
+.row > div:first-child, .stock-card > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+.row > button { flex: none; min-width: 44px; white-space: nowrap; }
+.row p, .stock-card p { font-size: .8rem; margin-top: 2px; color: var(--muted); }
+.row-actions { display: flex; gap: 6px; align-items: center; justify-content: end; flex-wrap: wrap; }
+.day-records { margin-block: 16px; }
+.empty { border-radius: 12px; background: var(--soft); padding: 15px; font-size: .88rem; color: var(--muted); }
+.inventory-group + .inventory-group { margin-top: 23px; }
+.inventory-group > h2 { margin: 0 0 11px; }
+.stock-card { padding: 17px; }
+.stock-card .row-actions { justify-content: start; margin-top: 11px; }
+.stock-card .quiet { padding-inline: 9px; }
+.stock-card h3 { font-size: 1.04rem; }
+.stock-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 8px; margin: 8px 0 0; background: var(--soft); border-radius: 8px; }
+.stock-metrics dt { font-size: .72rem; color: var(--muted); }
+.stock-metrics dd { margin: 2px 0 0; font-size: .85rem; font-weight: 650; overflow-wrap: anywhere; }
+.month-switch { display: grid; grid-template-columns: 44px auto 44px; gap: 5px; align-items: center; }
+.month-switch button { font-size: 1.2rem; padding: 0; }
+.month-switch strong { white-space: nowrap; font-size: .92rem; }
+.date-control {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 13px 18px 14px; margin-bottom: 17px;
+}
+.date-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 7px; margin-bottom: 9px; }
+.date-choice, .date-actions { display: flex; gap: 6px; align-items: center; }
+.date-choice time { font-weight: 750; font-size: 1.03rem; white-space: nowrap; }
+.date-arrow { width: 44px; padding: 0; font-size: 1.2rem; }
+.calendar-toolbar { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 9px; margin-block: 8px; }
+.calendar-jump { display: flex; flex-wrap: wrap; align-items: end; gap: 6px; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.calendar-weekday { text-align: center; color: var(--muted); font-size: .82rem; padding: 6px 0; }
+.calendar-day {
+  display: grid; place-items: center; position: relative; min-height: 49px; padding: 1px 0 5px;
+  border: 1px solid var(--border); background: var(--surface); border-radius: 8px; font-variant-numeric: tabular-nums;
+}
+.week-strip .calendar-day { min-height: 48px; }
+.week-strip .week-label { font-size: .7rem; line-height: 1.1; color: var(--muted); }
+.week-strip [aria-pressed="true"] .week-label { color: var(--lime); }
+.calendar-day:enabled:hover { background: var(--soft); }
+.calendar-day[aria-current="date"] { border-color: var(--accent); font-weight: 730; }
+.calendar-day[aria-pressed="true"], .calendar-day[aria-pressed="true"]:enabled:hover { background: var(--accent); color: white; border-color: var(--accent); }
+.calendar-day:disabled { background: var(--bg); opacity: .52; }
+.day-marker { position: absolute; bottom: 5px; width: 5px; height: 5px; background: var(--accent); border-radius: 50%; }
+.calendar-day[aria-pressed="true"] .day-marker { background: var(--lime); }
+.report-stack { display: grid; gap: 17px; }
+.report-total { font-size: 1.6rem; letter-spacing: -.05em; color: var(--accent); }
+.report-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.stat-card { background: var(--soft); border-radius: 13px; padding: 12px 13px; overflow-wrap: anywhere; }
+.stat-card dt { color: var(--muted); font-size: .78rem; }
+.stat-card dd { margin: 2px 0 0; font-size: .9rem; }
+.stat-card dl { margin: 7px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.supply-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.supply-stats .stat-card { background: var(--surface); border: 1px solid var(--border); }
+.stat-foot { font-size: .76rem; color: var(--muted); margin-top: 7px; }
+.form { display: grid; gap: 12px; }
+.field { display: grid; gap: 4px; color: var(--muted); font-size: .84rem; font-weight: 640; min-width: 0; }
+input:not([type="checkbox"]), select {
+  min-width: 0; width: 100%; border: 1px solid #cfd7ca; border-radius: 10px;
+  background: #fff; padding: 8px 10px; font-size: 16px; font-weight: 500; color: var(--ink);
+}
+.form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end; }
+.check { display: flex; gap: 8px; align-items: center; min-height: 35px; font-size: .84rem; }
+input[type="checkbox"] { height: 18px; width: 18px; min-height: 0; accent-color: var(--accent); margin: 0; flex: none; }
+.hint { color: var(--muted); font-size: .81rem; }
+.form-error { color: var(--warn); font-size: .84rem; }
+.form-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.form-actions .primary { flex: 1; }
+.settings-grid { align-items: start; }
+.settings-grid .panel { display: grid; gap: 12px; }
+.settings-grid .section-head { margin: 0; }
+.settings-grid .form-actions .primary { flex: none; }
+.settings-grid .button { justify-self: start; }
+.settings-grid details { color: var(--muted); font-size: .86rem; }
+.settings-grid summary { cursor: pointer; color: var(--accent); min-height: 40px; align-content: center; }
+.settings-grid ol { padding-left: 22px; margin: 3px 0 9px; }
+.settings-grid li + li { margin-top: 5px; }
+code { overflow-wrap: anywhere; }
+dialog {
+  max-width: min(calc(100% - 26px), 470px); width: 100%; max-height: calc(100dvh - 30px); padding: 0; border: 1px solid var(--border);
+  border-radius: var(--radius); background: var(--surface); color: var(--ink); box-shadow: 0 20px 100px #14261948;
+}
+dialog::backdrop { background: #172b24a0; }
+.dialog-inner { padding: 19px; }
+.close { font-size: 1.35rem; padding: 0; width: 44px; font-weight: 400; }
+.toast {
+  position: fixed; z-index: 3; bottom: 20px; left: 50%; transform: translateX(-50%);
+  min-height: 48px; min-width: 160px; max-width: calc(100vw - 28px); width: max-content; color: white; background: var(--dark);
+  padding: 8px 13px; border-radius: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  box-shadow: 0 4px 22px #173a313a; font-size: .85rem;
+}
+.toast button { color: var(--lime); background: transparent; border: none; min-height: 32px; font-weight: 730; }
+
+@media (max-width: 740px) {
+  .shell { width: calc(100% - 28px); }
+  .header-inner { min-height: 59px; }
+  .main { padding-block: 14px calc(var(--nav-height) + 25px + env(safe-area-inset-bottom)); }
+  .navigation {
+    position: fixed; inset: auto 0 0; z-index: 2; min-height: var(--nav-height);
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: var(--surface);
+    justify-content: space-around; border-top: 1px solid var(--border); gap: 4px;
+  }
+  .navigation button { flex: 1; display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 51px; padding: 4px 5px; font-size: .76rem; }
+  .food-categories, .settings-grid { grid-template-columns: 1fr; gap: 11px; }
+  .day-records { margin-block: 12px; }
+  .food-total-bar { margin-bottom: 10px; }
+  .food-primary { gap: 6px; }
+  .stock-metrics { grid-template-columns: 1fr; gap: 4px; }
+  .supply-stats { grid-template-columns: 1fr; }
+  .date-control { padding: 8px 10px 10px; margin-bottom: 12px; border-radius: 17px; }
+  .date-choice, .date-actions { gap: 4px; }
+  .date-choice time { font-size: .88rem; }
+  .date-actions .button { padding-inline: 8px; }
+  .date-actions .quiet { padding-inline: 5px; }
+  .date-arrow { width: 37px; }
+  .calendar-day { min-height: 44px; }
+  .calendar-toolbar { margin-bottom: 8px; }
+  .panel { padding: 15px; border-radius: 17px; }
+  .inventory-grid { gap: 9px; }
+  .stock-card { padding: 12px; }
+  .stock-card .row-actions { gap: 4px; }
+  .stock-card .button { padding-inline: 7px; font-size: .77rem; }
+  .page-heading { margin: 5px 0 15px; flex-wrap: wrap; }
+  .toast { bottom: calc(var(--nav-height) + 10px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 370px) {
+  .inventory-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <button class="brand" type="button" data-view="today">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>日常用量账本</span>
+      </button>
+      <nav class="navigation" aria-label="账本导航">
+        <button type="button" data-view="today"><span class="nav-icon nav-today" aria-hidden="true"></span>吃饭</button>
+        <button type="button" data-view="stock"><span class="nav-icon nav-stock" aria-hidden="true"></span>日用品</button>
+        <button type="button" data-view="report"><span class="nav-icon nav-report" aria-hidden="true"></span>月报</button>
+        <button type="button" data-view="settings"><span class="nav-icon nav-settings" aria-hidden="true"></span>设置</button>
+      </nav>
+      <button class="connection" id="connection" type="button" data-view="settings"><span class="dot"></span><span id="connection-text">本机保存</span></button>
+    </div>
+  </header>
+  <main class="shell main" id="main"></main>
+  <dialog id="editor" aria-labelledby="editor-title">
+    <div class="dialog-inner" id="editor-inner"></div>
+  </dialog>
+  <div class="toast" id="toast" hidden><span role="status" id="toast-text"></span><button type="button" id="undo" hidden>撤销</button></div>
+  <noscript>请启用浏览器的 JavaScript 来使用账本。</noscript>
+  <script>
+(() => {
+  'use strict';
+
+  const schema = 'daily-usage-ledger';
+  const categories = [
+    ['meat', '肉类', 'g'], ['produce', '菜类', 'g'],
+    ['tofu', '豆腐', '盒'], ['breakfast', '早餐', '餐'], ['snack', '零食', '份'],
+    ['supplements', '健康食品', '粒'], ['canteen', '公司食堂', '餐'], ['dining', '外食', '餐'],
+    ['tobacco', '烟', '包'], ['alcohol', '酒', '瓶']
+  ];
+  const legacyRiceCategory = ['rice', '大米（旧记录）', 'kg'];
+  const legacySnackCategory = ['snacks', '早餐／零食待分类', '份'];
+  const foodCategories = [...categories, legacySnackCategory];
+  const recordedCategories = [...foodCategories, legacyRiceCategory];
+  const groups = [
+    ['laundry', '洗衣与垃圾袋'], ['care', '日常护理'], ['seasoning', '调味料'],
+    ['paper', '纸品'], ['consumables', '其他消耗品'], ['other', '其他日用品']
+  ];
+  const levels = [['full', '接近满'], ['three', '约四分之三'], ['half', '约一半'], ['quarter', '约四分之一'], ['low', '快用完']];
+  const units = ['个', '袋', '包', '卷', '瓶', '盒', '罐', '份', '餐', '片', '粒', '根', '勺', 'g', 'kg', 'mL', 'L'];
+  const currencies = [['JPY', '日元'], ['CNY', '人民币'], ['USD', '美元']];
+  const seeds = [
+    ['laundry-pods', '洗衣珠', 'laundry', 'count', '颗', 1],
+    ['bag-medium', '中号垃圾袋', 'laundry', 'count', '包', 1, 10],
+    ['bag-large', '大号垃圾袋', 'laundry', 'count', '包', 1, 10],
+    ['scent', '留香珠', 'laundry', 'count', '份替换装', 1, null, true],
+    ['softener', '柔软剂', 'laundry', 'count', '份替换装', 1, null, true],
+    ['detergent', '洗衣粉', 'laundry', 'count', '瓶', null],
+    ['facewash', '洗面奶', 'care', 'remaining', '份替换装'],
+    ['moisturizer', '保湿剂', 'care', 'cycle', '瓶'],
+    ['bouillon', '鸡精', 'seasoning', 'cycle', '包'],
+    ['salt', '盐', 'seasoning', 'cycle', '包'],
+    ['soy', '酱油', 'seasoning', 'cycle', '瓶'],
+    ['chili', '辣酱', 'seasoning', 'cycle', '瓶'],
+    ['barbecue', '烧烤料', 'seasoning', 'cycle', '包'],
+    ['garlic', '蒜泥', 'seasoning', 'cycle', '罐'],
+    ['paste', '酱泥', 'seasoning', 'cycle', '罐'],
+    ['toilet-paper', '厕纸', 'paper', 'cycle', '卷'],
+    ['tissue', '抽纸', 'paper', 'cycle', '包'],
+    ['rice-white', '普通大米', 'consumables', 'count', 'kg'],
+    ['rice-brown', '糙米', 'consumables', 'count', 'kg'],
+    ['e-cigarette', '电子烟', 'consumables', 'expense', null]
+  ].map(([id, name, group, mode, unit, quick = null, packSize = null, whole = false]) =>
+    ({ id, name, group, mode, unit, quick, packSize, whole }));
+  const legacy = [
+    { id: 'detergent-grams', name: '洗衣粉（旧克数记录）', group: 'laundry', mode: 'count', unit: 'g', historical: true },
+    { id: 'facewash-legacy', name: '洗面奶（旧开封记录）', group: 'care', mode: 'cycle', unit: '支', historical: true },
+    { id: 'softener-ml', name: '柔软剂（旧毫升记录）', group: 'laundry', mode: 'count', unit: 'mL', historical: true },
+    { id: 'scent-scoops', name: '留香珠（旧勺数记录）', group: 'laundry', mode: 'count', unit: '勺', historical: true }
+  ];
+  const builtIns = [...seeds, ...legacy];
+  const allUnits = [...units, '颗', '支'];
+  const lookup = (rows, key) => rows.find(([id]) => id === key)?.[1];
+  const empty = () => ({ schema, version: 4, items: [], entries: [] });
+  const rounded = n => Math.round(n * 1e8) / 1e8;
+  const amount = n => Number.isFinite(n) && n >= 0 && n <= 1e9;
+  const positive = n => amount(n) && n >= 0.0000001;
+  const validKeys = /^[a-z0-9-]{1,80}$/;
+  const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+  const dayMs = 86400000;
+  const monthDays = 30;
+  const id = () => globalThis.crypto?.randomUUID?.() ?? Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
+
+  function localDate(date = new Date()) {
+    return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+      .map((n, i) => String(n).padStart(i === 0 ? 4 : 2, '0')).join('-');
+  }
+
+  function validDate(date) {
+    if (typeof date !== 'string' || !datePattern.test(date) || date < '1900-01-01') return false;
+    const time = Date.parse(date);
+    return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === date;
+  }
+
+  function moveDate(date, n) {
+    return new Date(Date.parse(date) + n * dayMs).toISOString().slice(0, 10);
+  }
+
+  function moveMonth(month, n) {
+    const date = new Date(month + '-01T00:00:00Z');
+    date.setUTCMonth(date.getUTCMonth() + n);
+    return date.toISOString().slice(0, 7);
+  }
+
+  const daysBetween = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / dayMs);
+  const min = (a, b) => a < b ? a : b;
+  const max = (a, b) => a > b ? a : b;
+  const ordered = data => data.entries.filter(e => !e.deleted).sort((a, b) =>
+    a.date.localeCompare(b.date) || a.created - b.created || a.id.localeCompare(b.id));
+  const items = data => [...builtIns, ...data.items].filter(item => !item.deleted);
+  const isFoodEntry = row => row.type === 'food' && row.category !== legacyRiceCategory[0];
+  const isRice = item => item?.id === 'rice-white' || item?.id === 'rice-brown';
+
+  function supplyEvents(entry) {
+    if (entry.type !== 'food') return [entry];
+    if (isFoodEntry(entry)) return [];
+    const itemId = /糙米|玄米|brown\s+rice/i.test(entry.name) ? 'rice-brown' : 'rice-white';
+    const qty = entry.unit === 'kg' ? entry.qty : entry.unit === 'g' ? rounded(entry.qty / 1000) : null;
+    const events = [];
+    if (entry.flow !== 'eat') events.push({ ...entry, itemId, qty, type: 'buy' });
+    if (entry.flow !== 'buy' && qty > 0) events.push({ ...entry, itemId, qty, type: 'use' });
+    return events;
+  }
+
+  function calendarDates(month) {
+    const start = month + '-01';
+    const length = daysBetween(start, moveMonth(month, 1) + '-01');
+    const offset = (new Date(start + 'T00:00:00Z').getUTCDay() + 6) % 7;
+    const days = Array.from({ length }, (_, i) => moveDate(start, i));
+    const trailing = (7 - (offset + length) % 7) % 7;
+    return [...Array(offset).fill(null), ...days, ...Array(trailing).fill(null)];
+  }
+
+  function upgradeV1Entry(row) {
+    if (!row || row.type === 'food') return row;
+    if (row.itemId === 'facewash') return { ...row, itemId: 'facewash-legacy' };
+    if (row.itemId === 'detergent') return { ...row, itemId: 'detergent-grams' };
+    const item = seeds.find(item => item.id === row.itemId && item.packSize);
+    if (item && amount(row.qty)) return { ...row, qty: row.qty / item.packSize };
+    return row;
+  }
+
+  function upgradeV2Entry(row) {
+    if (row?.itemId === 'softener') return { ...row, itemId: 'softener-ml' };
+    if (row?.itemId === 'scent') return { ...row, itemId: 'scent-scoops' };
+    return row;
+  }
+
+  function validate(data) {
+    const require = (condition, message) => {
+      if (!condition) throw new Error(message);
+    };
+    require(data?.schema === schema && [1, 2, 3, 4].includes(data.version) && Array.isArray(data.items) && Array.isArray(data.entries), '文件格式不匹配。请选择本应用导出的 JSON。');
+    const identity = row => {
+      require(row && typeof row.id === 'string' && validKeys.test(row.id) && Number.isSafeInteger(row.stamp) && row.stamp > 0, '文件里有无效的记录标识。');
+      return { id: row.id, stamp: row.stamp, deleted: row.deleted === true };
+    };
+    const unique = (rows, label) => {
+      require(new Set(rows.map(row => row.id)).size === rows.length, label + '存在重复标识。');
+      return rows.sort((a, b) => a.id.localeCompare(b.id));
+    };
+    const itemRows = unique(data.items.map(row => {
+      const base = identity(row);
+      require(!builtIns.some(item => item.id === row.id) && typeof row.name === 'string' && row.name.trim() && row.name.length <= 40 && lookup(groups, row.group) && ['count', 'cycle'].includes(row.mode) && allUnits.includes(row.unit) && (row.quick == null || positive(row.quick)), '文件里有无效的日用品。');
+      return { ...base, name: row.name.trim(), group: row.group, mode: row.mode, unit: row.unit, quick: row.quick ?? null };
+    }), '日用品');
+    const itemMap = new Map([...builtIns, ...itemRows].map(item => [item.id, item]));
+    let sourceEntries = data.entries;
+    if (data.version === 1) sourceEntries = sourceEntries.map(upgradeV1Entry);
+    if (data.version < 3) sourceEntries = sourceEntries.map(upgradeV2Entry);
+    const entries = unique(sourceEntries.map(row => {
+      const base = identity(row);
+      require(validDate(row.date) && Number.isSafeInteger(row.created) && row.created > 0 && typeof row.note === 'string' && row.note.length <= 160, '文件里有无效的记录日期或备注。');
+      const entry = { ...base, created: row.created, date: row.date, type: row.type, note: row.note };
+      if (['buy', 'food'].includes(row.type)) {
+        require(row.cost == null || (amount(row.cost) && lookup(currencies, row.currency)), '文件里有无效的金额。');
+        entry.cost = row.cost ?? null;
+        entry.currency = row.cost == null ? null : row.currency;
+      }
+      if (row.type === 'food') {
+        const knownCategory = lookup(recordedCategories, row.category);
+        require(knownCategory && ['buy', 'eat', 'both'].includes(row.flow) && (row.qty == null || (positive(row.qty) && allUnits.includes(row.unit))) && (row.qty != null || (row.cost != null && row.flow !== 'eat')), '文件里有无效的食物记录。');
+        require(typeof row.name === 'string' && row.name.length <= 60 && (row.flow !== 'eat' || row.cost == null), '文件里有无效的食物名称或金额。');
+        return { ...entry, category: row.category, flow: row.flow, name: row.name, qty: row.qty ?? null, unit: row.qty == null ? null : row.unit };
+      }
+      const item = itemMap.get(row.itemId);
+      require(item, '文件引用了缺失的日用品。');
+      entry.itemId = row.itemId;
+      if (item.mode === 'expense') {
+        require(row.type === 'buy' && row.qty == null && entry.cost != null, '这项消耗品只记录支出金额。');
+        return { ...entry, qty: null };
+      }
+      if (['buy', 'use', 'stock'].includes(row.type)) {
+        const indivisible = item.mode === 'cycle' || item.whole;
+        require((row.type === 'stock' ? amount(row.qty) : positive(row.qty)) && (!indivisible || Number.isInteger(row.qty)) && (row.type !== 'use' || item.mode === 'count'), '文件里有无效的日用品数量。');
+        return { ...entry, qty: row.qty };
+      }
+      require(item.mode === 'cycle' && ['open', 'level', 'finish'].includes(row.type), '文件里有无效的日用品操作。');
+      if (row.type === 'open') {
+        require(lookup(levels, row.level), '文件里有无效的剩余量。');
+        return { ...entry, fromStock: row.fromStock === true, knownStart: row.knownStart === true, level: row.level };
+      }
+      require(typeof row.cycleId === 'string' && validKeys.test(row.cycleId), '文件里的开封记录引用无效。');
+      if (row.type === 'level') {
+        require(lookup(levels, row.level), '文件里有无效的剩余量。');
+        return { ...entry, cycleId: row.cycleId, level: row.level };
+      }
+      return { ...entry, cycleId: row.cycleId };
+    }), '日常记录');
+    return { ...empty(), items: itemRows, entries };
+  }
+
+  function merge(a, b) {
+    function combine(first, second) {
+      const versions = new Map(first.map(row => [row.id, row]));
+      for (const row of second) {
+        const old = versions.get(row.id);
+        if (!old || row.stamp > old.stamp || (row.stamp === old.stamp && JSON.stringify(row) > JSON.stringify(old))) {
+          versions.set(row.id, row);
+        }
+      }
+      return [...versions.values()].sort((x, y) => x.id.localeCompare(y.id));
+    }
+    return { ...empty(), items: combine(a.items, b.items), entries: combine(a.entries, b.entries) };
+  }
+
+  const money = () => ({ known: {}, unknown: 0 });
+  function addCost(bucket, source) {
+    for (const [currency, cost] of Object.entries(source.known)) {
+      bucket.known[currency] = rounded((bucket.known[currency] ?? 0) + cost);
+    }
+    bucket.unknown = rounded(bucket.unknown + source.unknown);
+  }
+
+  function replay(rows, mode) {
+    const batches = [];
+    const usages = [];
+    let stock = 0;
+    let tracked = false;
+    let opened = null;
+
+    function remove(qty) {
+      const cost = money();
+      while (qty > 0 && batches.length) {
+        const batch = batches[0];
+        const used = Math.min(qty, batch.qty);
+        if (batch.currency) {
+          cost.known[batch.currency] = (cost.known[batch.currency] ?? 0) + used * batch.unitCost;
+        } else {
+          cost.unknown += used;
+        }
+        qty = rounded(qty - used);
+        batch.qty = rounded(batch.qty - used);
+        stock = rounded(stock - used);
+        if (batch.qty === 0) batches.shift();
+      }
+      cost.unknown = rounded(cost.unknown + qty);
+      return cost;
+    }
+
+    for (const e of rows) {
+      switch (e.type) {
+        case 'buy':
+          if (!(e.qty > 0)) break;
+          batches.push({ qty: e.qty, currency: e.currency, unitCost: e.cost == null ? null : e.cost / e.qty });
+          stock = rounded(stock + e.qty);
+          tracked = true;
+          break;
+        case 'stock':
+          if (e.qty < stock) {
+            const qty = rounded(stock - e.qty);
+            const cost = remove(qty);
+            if (mode === 'remaining') usages.push({ date: e.date, qty, cost });
+          }
+          if (e.qty > stock) batches.push({ qty: rounded(e.qty - stock), currency: null, unitCost: null });
+          stock = e.qty;
+          tracked = true;
+          break;
+        case 'use':
+          usages.push({ date: e.date, qty: e.qty, cost: remove(e.qty) });
+          break;
+        case 'open':
+          if (opened) break;
+          opened = {
+            id: e.id, date: e.date, knownStart: e.knownStart, level: e.level,
+            cost: e.fromStock ? remove(1) : { known: {}, unknown: 1 }
+          };
+          break;
+        case 'level':
+          if (opened?.id === e.cycleId) opened.level = e.level;
+          break;
+        case 'finish':
+          if (opened?.id !== e.cycleId) break;
+          usages.push({
+            date: e.date, qty: 1, cost: opened.cost,
+            days: opened.knownStart ? Math.max(1, daysBetween(opened.date, e.date)) : null
+          });
+          opened = null;
+          break;
+      }
+    }
+    return { stock, tracked, opened, usages };
+  }
+
+  function quantity(bucket, qty, unit) {
+    if (qty == null) return;
+    const base = unit === 'kg' ? 'g' : unit === 'L' ? 'mL' : unit;
+    const normalized = base === unit ? qty : qty * 1000;
+    bucket[base] = rounded((bucket[base] ?? 0) + normalized);
+  }
+
+  function report(data, month, today = localDate()) {
+    const start = month + '-01';
+    const end = min(moveDate(moveMonth(month, 1) + '-01', -1), today);
+    const rows = ordered(data).filter(e => e.date <= end);
+    const food = foodCategories.map(([id, label]) => ({ id, label, spent: money(), bought: {}, eaten: {}, uses: 0 }));
+    const foodTotal = money();
+    const foodMap = new Map(food.map(row => [row.id, row]));
+    const suppliesById = new Map();
+    for (const e of rows) {
+      if (isFoodEntry(e)) {
+        if (e.date < start) continue;
+        const row = foodMap.get(e.category);
+        row.uses += 1;
+        if (e.flow !== 'eat') {
+          quantity(row.bought, e.qty, e.unit);
+          const cost = e.cost == null ? { known: {}, unknown: 1 } : { known: { [e.currency]: e.cost }, unknown: 0 };
+          addCost(row.spent, cost);
+          addCost(foodTotal, cost);
+        }
+        if (e.flow !== 'buy') quantity(row.eaten, e.qty, e.unit);
+      } else {
+        for (const event of supplyEvents(e)) {
+          if (!suppliesById.has(event.itemId)) suppliesById.set(event.itemId, []);
+          suppliesById.get(event.itemId).push(event);
+        }
+      }
+    }
+
+    const supplies = items(data).flatMap(item => {
+      const own = suppliesById.get(item.id) ?? [];
+      if (!own.length || (item.historical && own.at(-1).date < start)) return [];
+      const { usages } = replay(own, item.mode);
+      const monthUsage = usages.filter(use => use.date >= start);
+      const windowStart = max(own[0].date, moveDate(end, -89));
+      const countMode = item.mode !== 'cycle';
+      const sample = countMode ? usages.filter(use => use.date >= windowStart) : usages.filter(use => use.days != null);
+      const sampleDays = countMode ? daysBetween(windowStart, end) + 1 : sample.reduce((sum, use) => sum + use.days, 0);
+      const sampleQty = sample.reduce((sum, use) => sum + use.qty, 0);
+      const monthlyCost = money();
+      const averageCost = money();
+      const sampleCost = money();
+      const purchaseCost = money();
+      let purchasedQty = 0;
+      if (isRice(item) || item.mode === 'expense') {
+        for (const buy of own.filter(entry => entry.type === 'buy' && entry.date >= start)) {
+          purchasedQty += buy.qty ?? 0;
+          addCost(purchaseCost, buy.cost == null ? { known: {}, unknown: 1 } : { known: { [buy.currency]: buy.cost }, unknown: 0 });
+        }
+      }
+      const factor = sampleDays > 0 ? monthDays / sampleDays : 0;
+      let monthlyQty = 0;
+      for (const use of monthUsage) {
+        monthlyQty += use.qty;
+        addCost(monthlyCost, use.cost);
+      }
+      for (const use of sample) addCost(sampleCost, use.cost);
+      for (const [currency, value] of Object.entries(sampleCost.known)) averageCost.known[currency] = value * factor;
+      averageCost.unknown = sampleCost.unknown * factor;
+      return [{
+        item, monthlyQty, monthlyCost, purchaseCost, purchasedQty, averageQty: sampleDays > 0 ? sampleQty * factor : null,
+        averageCost, daysPerUnit: sampleQty > 0 ? sampleDays / sampleQty : null,
+        sampleDays, samples: sample.length
+      }];
+    });
+    return { food, foodTotal, supplies };
+  }
+
+  globalThis.Ledger = {
+    categories, recordedCategories, legacyRiceCategory, legacySnackCategory, groups, levels, allUnits, currencies, lookup, empty, id, localDate, validDate, moveDate, moveMonth, daysBetween, calendarDates,
+    ordered, items, isFoodEntry, isRice, supplyEvents, validate, merge, replay, report
+  };
+})();
+
+(() => {
+  'use strict';
+
+  const fileName = 'daily-usage-ledger.json';
+  const maxBytes = 8 * 1024 * 1024;
+  const repoPattern = /^[A-Za-z0-9][A-Za-z0-9-]*\/[A-Za-z0-9_.-]+$/;
+
+  function toBase64(value) {
+    const bytes = new TextEncoder().encode(value);
+    if (bytes.length > maxBytes) throw new Error('账本已超过 GitHub 同步大小上限。可以继续在本机记录和导出 JSON。');
+    let binary = '';
+    for (let offset = 0; offset < bytes.length; offset += 8192) {
+      binary += String.fromCharCode(...bytes.subarray(offset, offset + 8192));
+    }
+    return btoa(binary);
+  }
+
+  function apiMessage(status) {
+    const messages = {
+      401: '令牌无效或已过期，请重新填写。',
+      403: 'GitHub 拒绝了请求。请检查令牌的 Contents 读写权限，或稍后再试。',
+      404: 'GitHub 找不到仓库。请检查仓库名称和令牌是否已授权。',
+      409: 'GitHub 上的内容刚被更新，请再同步一次。',
+      422: 'GitHub 无法保存文件。请检查仓库是否已初始化、默认分支是否允许令牌写入。'
+    };
+    return messages[status] ?? 'GitHub 暂时无法同步（HTTP ' + status + '）。';
+  }
+
+  async function sync(config, getLocal, fetcher = globalThis.fetch) {
+    if (!repoPattern.test(config.repo) || config.repo.split('/')[1] === '..') throw new Error('请填写「用户名/仓库名」。');
+    const root = 'https://api.github.com/repos/' + config.repo.split('/').map(encodeURIComponent).join('/');
+    const headers = {
+      Accept: 'application/vnd.github+json',
+      Authorization: 'Bearer ' + config.token
+    };
+
+    async function request(url, options = {}) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 16000);
+      try {
+        return await fetcher(url, {
+          ...options, headers: { ...headers, ...options.headers },
+          cache: 'no-store', redirect: 'error', signal: controller.signal
+        });
+      } catch {
+        throw new Error('连接 GitHub 失败。记录已留在本机，可以稍后再同步。');
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+
+    const meta = await request(root);
+    if (!meta.ok) throw new Error(apiMessage(meta.status));
+    const repo = await meta.json();
+    if (repo.visibility !== 'private') throw new Error('请选择可见性为 Private 的账本仓库。');
+    if (repo.archived) throw new Error('这个仓库已归档。请使用可以写入的私有仓库。');
+    if (typeof repo.default_branch !== 'string' || !repo.default_branch) throw new Error('请先在账本仓库创建默认分支，例如勾选添加 README。');
+    const branch = repo.default_branch;
+    const path = root + '/contents/' + fileName;
+    const readPath = path + '?ref=' + encodeURIComponent(branch);
+
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const response = await request(readPath, { headers: { Accept: 'application/vnd.github.object+json' } });
+      let remote = Ledger.empty();
+      let sha = null;
+      if (response.ok) {
+        const file = await response.json();
+        if (file.type !== 'file' || typeof file.sha !== 'string') throw new Error('GitHub 上的账本路径不是有效文件。');
+        if (file.size > maxBytes) throw new Error('GitHub 上的账本超过同步大小上限。');
+        sha = file.sha;
+        let json;
+        if (file.encoding === 'base64' && typeof file.content === 'string') {
+          const bytes = Uint8Array.from(atob(file.content.replace(/\s/g, '')), c => c.charCodeAt(0));
+          json = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+        } else {
+          const raw = await request(readPath, { headers: { Accept: 'application/vnd.github.raw+json' } });
+          if (!raw.ok) throw new Error(apiMessage(raw.status));
+          json = await raw.text();
+        }
+        remote = Ledger.validate(JSON.parse(json));
+      } else if (response.status !== 404) {
+        throw new Error(apiMessage(response.status));
+      }
+
+      const merged = Ledger.merge(getLocal(), remote);
+      if (sha && JSON.stringify(merged) === JSON.stringify(remote)) return merged;
+      const body = { message: 'Update daily usage ledger', content: toBase64(JSON.stringify(merged)), branch };
+      if (sha) body.sha = sha;
+      const saved = await request(path, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+      });
+      if (saved.ok) return merged;
+      if (![409, 422].includes(saved.status) || attempt === 3) throw new Error(apiMessage(saved.status));
+    }
+  }
+
+  globalThis.GitHubLedger = { sync, repoPattern };
+})();
+
+(() => {
+  'use strict';
+
+  const L = Ledger;
+  const keys = { data: 'daily-usage.ledger.v1', repo: 'daily-usage.repo.v1', token: 'daily-usage.token.v1', currency: 'daily-usage.currency.v1' };
+  const $ = selector => document.querySelector(selector);
+  const main = $('#main');
+  const editor = $('#editor');
+  const editorInner = $('#editor-inner');
+  const dateNow = L.localDate;
+  const todayMonth = () => dateNow().slice(0, 7);
+  const qtyFormat = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 3 });
+  const weekdayFormat = new Intl.DateTimeFormat('zh-CN', { weekday: 'short' });
+  const foodFlows = [['buy', '买入'], ['eat', '吃掉'], ['both', '买入并吃掉']];
+  const supplyActions = [['buy', '买入'], ['use', '消耗'], ['stock', '盘点'], ['open', '开封'], ['level', '更新余量'], ['finish', '用完']];
+  const html = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+  const q = value => qtyFormat.format(value);
+  const price = (value, code) => new Intl.NumberFormat('zh-CN', { style: 'currency', currency: code, currencyDisplay: 'code', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(value);
+  const countText = (value, unit) => q(value) + ' ' + unit;
+  const quantityText = bucket => Object.entries(bucket).map(([unit, value]) => {
+    if (unit === 'g' && value >= 1000) return countText(value / 1000, 'kg');
+    if (unit === 'mL' && value >= 1000) return countText(value / 1000, 'L');
+    return countText(value, unit);
+  }).join(' · ') || '—';
+  const options = (values, selected) => values.map(([value, label]) => '<option value="' + html(value) + '"' + (value === selected ? ' selected' : '') + '>' + html(label) + '</option>').join('');
+  const itemById = id => L.items(data).find(item => item.id === id);
+
+  function readSetting(key, session = false) {
+    try {
+      return (session ? sessionStorage : localStorage).getItem(key) ?? '';
+    } catch {
+      return '';
+    }
+  }
+
+  function saveSetting(key, value, session = false) {
+    try {
+      const store = session ? sessionStorage : localStorage;
+      if (value) store.setItem(key, value);
+      else store.removeItem(key);
+    } catch {
+      return false;
+    }
+    return true;
+  }
+
+  function clock() {
+    lastStamp = Math.max(Date.now(), lastStamp + 1);
+    return lastStamp;
+  }
+
+  let data = L.empty();
+  let lastStamp = 0;
+  let damaged = false;
+  let memoryOnly = false;
+  try {
+    const raw = localStorage.getItem(keys.data);
+    if (raw) {
+      damaged = true;
+      data = L.validate(JSON.parse(raw));
+      damaged = false;
+    }
+  } catch {
+    memoryOnly = true;
+  }
+  for (const row of [...data.items, ...data.entries]) lastStamp = Math.max(lastStamp, row.stamp);
+  let currency = readSetting(keys.currency) || 'JPY';
+  if (!L.lookup(L.currencies, currency)) currency = 'JPY';
+  let config = { repo: readSetting(keys.repo), token: readSetting(keys.token) || readSetting(keys.token, true) };
+  let rememberToken = Boolean(readSetting(keys.token));
+  let view = 'today';
+  let observedToday = dateNow();
+  let calendarDay = observedToday;
+  let pickerMonth = null;
+  const foodDrafts = new Map();
+  const foodTimers = new Map();
+  let historyAllDates = false;
+  let historyCount = 30;
+  let historyFilter = 'all';
+  let toastTimer;
+  let syncTimer;
+  let syncing = false;
+  let pending = false;
+  let lastSync = '';
+  let syncError = '';
+  let undoAction;
+
+  function sameData(a, b) {
+    return JSON.stringify(a) === JSON.stringify(b);
+  }
+
+  function persist(next, sync = true) {
+    for (const row of [...next.items, ...next.entries]) lastStamp = Math.max(lastStamp, row.stamp);
+    data = next;
+    if (!damaged) memoryOnly = !saveSetting(keys.data, JSON.stringify(data));
+    if (sync) scheduleSync();
+    updateStatus();
+  }
+
+  function put(row, collection = 'entries') {
+    const next = { ...data, [collection]: [...data[collection].filter(old => old.id !== row.id), row] };
+    persist(L.validate(next));
+  }
+
+  function makeEntry(fields, old) {
+    const stamp = clock();
+    return {
+      id: old?.id ?? L.id(), stamp, created: old?.created ?? stamp, deleted: false, date: calendarDay, note: '',
+      ...fields
+    };
+  }
+
+  function tell(message, undo) {
+    undoAction = undo;
+    $('#toast-text').textContent = message;
+    $('#undo').hidden = !undo;
+    $('#toast').hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { $('#toast').hidden = true; }, undo ? 8500 : 4700);
+  }
+
+  function deleteEntry(entry) {
+    put({ ...entry, deleted: true, stamp: clock() });
+    tell('已删除记录', () => {
+      put({ ...entry, stamp: clock() });
+      render();
+      tell('已恢复记录');
+    });
+  }
+
+  function stockFor(id, through = calendarDay) {
+    const events = L.ordered(data).filter(row => row.date <= through).flatMap(L.supplyEvents);
+    return L.replay(events.filter(row => row.itemId === id), itemById(id)?.mode);
+  }
+
+  function supplyLabel(type, item) {
+    if (type === 'buy' && item?.mode === 'expense') return '记金额';
+    if (type === 'stock' && item?.mode === 'remaining') return '更新余量';
+    return L.lookup(supplyActions, type);
+  }
+
+  function moneyText(bucket, missing) {
+    const values = Object.entries(bucket.known).map(([code, value]) => price(value, code));
+    if (!values.length) return bucket.unknown ? '金额未知' : '—';
+    return values.join(' · ') + (bucket.unknown ? '（' + missing + '）' : '');
+  }
+
+  function buyPriceText(entry) {
+    return entry.cost == null ? '金额未填' : price(entry.cost, entry.currency);
+  }
+
+  function entryRow(entry) {
+    const item = itemById(entry.itemId);
+    const isFood = entry.type === 'food';
+    const group = L.lookup(L.recordedCategories, entry.category);
+    const name = isFood ? entry.name || group : item?.name || '日用品';
+    const action = isFood ? L.lookup(foodFlows, entry.flow) : supplyLabel(entry.type, item);
+    const parts = [entry.date, isFood && entry.name ? group : null, action];
+    if (entry.qty != null) parts.push(countText(entry.qty, isFood ? entry.unit : item?.unit ?? ''));
+    if (entry.type === 'buy' || (isFood && entry.flow !== 'eat')) parts.push(buyPriceText(entry));
+    if (entry.level) parts.push(L.lookup(L.levels, entry.level));
+    if (entry.note) parts.push(entry.note);
+    return `<li class="row"><div><h3>${html(name)}</h3><p>${html(parts.filter(Boolean).join(' · '))}</p></div>
+      <button type="button" class="quiet" data-edit="${entry.id}" aria-label="编辑 ${html(name)}">编辑</button></li>`;
+  }
+
+  function entriesOnDay(kind = 'all') {
+    return L.ordered(data).reverse().filter(entry =>
+      entry.date === calendarDay && (kind === 'all' || (kind === 'food' ? L.isFoodEntry(entry) : !L.isFoodEntry(entry))));
+  }
+
+  function dayRecords(title, entries, action = '') {
+    return `<section class="panel day-records" aria-label="${html(title)}">
+      <div class="section-head"><h2>${html(title)}</h2>${action}</div>
+      ${entries.length ? '<ul class="rows">' + entries.map(entryRow).join('') + '</ul>'
+        : '<p class="empty">这一天没有记录。</p>'}
+    </section>`;
+  }
+
+  const isMeal = category => category === 'canteen' || category === 'dining';
+
+  function foodDefaults(category) {
+    return {
+      category, flow: isMeal(category) ? 'both' : 'buy', qty: '',
+      unit: L.categories.find(row => row[0] === category)?.[2] ?? '份',
+      cost: '', currency, name: '', note: ''
+    };
+  }
+
+  function foodTotal(entries) {
+    const cost = { known: {}, unknown: 0 };
+    for (const row of entries) {
+      if (row.flow === 'eat') continue;
+      if (row.cost == null) cost.unknown += 1;
+      else cost.known[row.currency] = (cost.known[row.currency] ?? 0) + row.cost;
+    }
+    return Object.keys(cost.known).length || cost.unknown ? moneyText(cost, '部分未填') : price(0, currency);
+  }
+
+  const newFoodLine = category => ({ ...foodDefaults(category), id: L.id(), date: calendarDay });
+
+  function foodLine(record) {
+    const initial = foodDefaults(record.category);
+    const amountCurrency = record.currency ?? initial.currency;
+    const quantity = record.qty == null || record.qty === '' ? '' : countText(Number(record.qty), record.unit ?? initial.unit);
+    return `<form class="food-line" data-food-row="${record.id}" data-category="${record.category}" data-date="${record.date}" data-stamp="${record.stamp ?? ''}">
+      <div class="food-primary">
+        <label class="field">小分类（选填）
+          <input name="name" list="food-names-${record.category}" maxlength="60" placeholder="可留空" value="${html(record.name)}">
+        </label>
+        ${numericField('金额（' + L.lookup(L.currencies, amountCurrency) + '）', 'cost', record.cost, { zero: true, disabled: record.flow === 'eat' })}
+        <button type="button" class="quiet food-remove" data-food-remove aria-label="删除这行">×</button>
+      </div>
+      <details id="food-detail-${record.id}"${record.details ? ' open' : ''}>
+        <summary>${quantity ? '数量 ' + html(quantity) : '数量等（选填）'}</summary>
+        <div class="food-secondary">
+          ${numericField('数量', 'qty', record.qty)}
+          ${selectField('单位', 'unit', unitOptions, record.unit ?? initial.unit)}
+          ${selectField('记法', 'flow', foodFlows, record.flow)}
+        </div>
+        <div class="form-row">
+          ${selectField('货币', 'currency', L.currencies, amountCurrency)}
+          ${noteField(record.note)}
+        </div>
+      </details>
+      <p class="form-error food-line-error" role="alert" hidden></p>
+    </form>`;
+  }
+
+  function home() {
+    const entries = entriesOnDay('food').reverse();
+    const priorSnacks = entries.filter(row => row.category === L.legacySnackCategory[0]);
+    const visibleDrafts = [...foodDrafts.values()].filter(row => row.date === calendarDay);
+    const names = new Map();
+    for (const entry of L.ordered(data).reverse()) {
+      if (!L.isFoodEntry(entry) || !entry.name) continue;
+      if (!names.has(entry.category)) names.set(entry.category, new Set());
+      names.get(entry.category).add(entry.name);
+    }
+    return `<div class="page-heading food-heading"><div><h1 class="page-title">吃饭账本</h1>
+      <p id="food-status" role="status">填写后自动保存</p></div>
+      <button type="button" class="quiet" data-view="history" data-history-food>历史记录 →</button></div>
+      <section class="panel food-total-bar"><h2>当天吃饭合计</h2><strong id="food-total" class="num">${html(foodTotal(entries))}</strong></section>
+      <div class="food-categories">
+        ${L.categories.map(([category, label]) => {
+          const saved = entries.filter(row => row.category === category);
+          const drafts = visibleDrafts.filter(row => row.category === category && !saved.some(entry => entry.id === row.id));
+          const rows = [...saved.map(row => foodDrafts.get(row.id) ?? row), ...drafts];
+          if (!rows.length) rows.push(newFoodLine(category));
+          const suggestions = [...(names.get(category) ?? [])].slice(0, 25);
+          return `<section class="panel food-ledger" data-food-category="${category}" aria-labelledby="food-category-${category}">
+            <div class="section-head"><h2 id="food-category-${category}">${html(label)}</h2><strong class="food-subtotal num">${html(foodTotal(saved))}</strong></div>
+            <datalist id="food-names-${category}">${suggestions.map(name => '<option value="' + html(name) + '">').join('')}</datalist>
+            <div class="food-category-rows">${rows.map(foodLine).join('')}</div>
+            <button type="button" class="button food-add" data-food-add="${category}">＋ 添加一行</button>
+          </section>`;
+        }).join('')}
+      </div>
+      ${priorSnacks.length ? dayRecords('待重新分类的旧记录', priorSnacks) : ''}`;
+  }
+
+  function inventory() {
+    const all = L.items(data).filter(item => !item.historical);
+    const summaries = new Map(L.report(data, calendarDay.slice(0, 7), calendarDay).supplies.map(row => [row.item.id, row]));
+    return `<div class="page-heading"><div><h1 class="page-title">日用品</h1><p>余量和使用速度</p></div>
+      <button type="button" class="button primary" data-add-item>＋ 添加日用品</button></div>
+      ${L.groups.map(([id, label]) => {
+        const own = all.filter(item => item.group === id);
+        if (!own.length) return '';
+        return `<section class="inventory-group"><h2>${html(label)}</h2><div class="inventory-grid">${own.map(item => {
+          const name = html(item.name);
+          const summary = summaries.get(item.id);
+          const action = (type, text, style = 'button') =>
+            `<button class="${style}" type="button" data-supply="${type}" data-item="${item.id}" aria-label="${name} ${text}">${text}</button>`;
+          if (item.mode === 'expense') {
+            const expense = summary ? moneyText(summary.purchaseCost, '部分金额未填') : '—';
+            return `<article class="panel stock-card"><h3>${name}</h3>
+              <dl class="stock-metrics"><div><dt>本月支出</dt><dd>${html(expense)}</dd></div></dl>
+              <div class="row-actions">${action('buy', '记金额', 'button primary')}</div></article>`;
+          }
+          const state = stockFor(item.id);
+          const cycle = item.mode === 'cycle';
+          const remaining = item.mode === 'remaining';
+          const stock = (cycle ? '未开封 ' : remaining ? '剩余 ' : '库存 ') + (state.tracked ? countText(state.stock, item.unit) : '未登记');
+          const opened = cycle && state.opened ? L.lookup(L.levels, state.opened.level) : '';
+          const elapsed = state.opened?.knownStart ? ' · 开封 ' + L.daysBetween(state.opened.date, calendarDay) + ' 天' : '';
+          const note = !cycle ? stock : stock + (opened ? ' · 已开封：' + opened + elapsed : ' · 无开封记录');
+          let use;
+          if (remaining) use = action('stock', '记余量', 'button primary');
+          else if (cycle) use = state.opened ? action('level', '更新余量') + action('finish', '用完', 'button primary') : action('open', '登记开封', 'button primary');
+          else use = (item.quick ? quickButton(item) : '') + action('use', '记用量');
+          const cutoff = L.moveDate(calendarDay, -29);
+          const recent = state.usages.filter(row => row.date >= cutoff).reduce((sum, row) => sum + row.qty, 0);
+          const pace = summary?.daysPerUnit == null ? '待估算' : q(summary.daysPerUnit) + ' 天用 ' + countText(1, item.unit);
+          const purchase = L.isRice(item)
+            ? `<div><dt>当月买入重量</dt><dd>${summary?.purchasedQty ? html(countText(summary.purchasedQty, item.unit)) : '—'}</dd></div>
+               <div><dt>当月买入支出</dt><dd>${summary ? html(moneyText(summary.purchaseCost, '部分金额未填')) : '—'}</dd></div>` : '';
+          return `<article class="panel stock-card"><div><h3>${name}</h3><p${opened === '快用完' ? ' class="warn"' : ''}>${html(note)}</p></div>
+            <dl class="stock-metrics">
+              <div><dt>近 30 天${cycle ? '用完' : '用量'}</dt><dd>${summary ? html(countText(recent, item.unit)) : '—'}</dd></div>
+              <div><dt>平均速度</dt><dd>${html(pace)}</dd></div>
+              ${purchase}
+            </dl>
+            <div class="row-actions">${use}${action('buy', '买入')}${remaining ? '' : action('stock', '盘点', 'quiet')}</div></article>`;
+        }).join('')}</div></section>`;
+      }).join('')}
+      ${dayRecords('当天日用品记录', entriesOnDay('supplies'))}`;
+  }
+
+  const monthLabel = value => Number(value.slice(0, 4)) + ' 年 ' + Number(value.slice(5)) + ' 月';
+
+  function dateControl() {
+    const today = dateNow();
+    const counts = new Map();
+    for (const entry of data.entries) {
+      if (!entry.deleted) counts.set(entry.date, (counts.get(entry.date) ?? 0) + 1);
+    }
+    const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
+    const displayDay = calendarDay.replaceAll('-', '/') + ' ' + weekdayFormat.format(new Date(calendarDay + 'T12:00:00'));
+    const offset = (new Date(calendarDay + 'T00:00:00Z').getUTCDay() + 6) % 7;
+    const dayButton = (day, weekday) => {
+      if (!day) return '<span aria-hidden="true"></span>';
+      const count = counts.get(day) ?? 0;
+      const selected = day === calendarDay;
+      const label = day + (day === today ? '（今天）' : '') + (count ? '，' + count + ' 条记录' : '');
+      return `<button type="button" class="calendar-day" data-day="${day}" aria-pressed="${selected}" aria-label="${html(label)}"
+        ${day > today || day < '1900-01-01' ? 'disabled' : ''} ${day === today ? 'aria-current="date"' : ''}>
+        ${weekday ? '<span class="week-label" aria-hidden="true">' + weekday + '</span>' : ''}
+        <span>${Number(day.slice(8))}</span>${count ? '<span class="day-marker" aria-hidden="true"></span>' : ''}</button>`;
+    };
+    const week = weekdays.map((label, index) => dayButton(L.moveDate(calendarDay, index - offset), label)).join('');
+    const calendar = pickerMonth ? `
+        <div class="calendar-toolbar">
+          <div class="month-switch">
+            <button type="button" class="button" data-calendar-month="-1" aria-label="上一个月"${pickerMonth <= '1900-01' ? ' disabled' : ''}>‹</button>
+            <strong class="num">${html(monthLabel(pickerMonth))}</strong>
+            <button type="button" class="button" data-calendar-month="1" aria-label="下一个月"${pickerMonth >= todayMonth() ? ' disabled' : ''}>›</button>
+          </div>
+          <form class="calendar-jump" id="calendar-form">
+            <label class="field">跳转日期<input id="calendar-jump" name="date" type="date" min="1900-01-01" max="${today}" value="${calendarDay}" required></label>
+            <button class="button" type="submit">跳转</button>
+          </form>
+        </div>
+        <div class="calendar-grid">
+          ${weekdays.map(day => `<span class="calendar-weekday" aria-label="星期${day}">${day}</span>`).join('')}
+          ${L.calendarDates(pickerMonth).map(day => dayButton(day)).join('')}
+        </div>` : '';
+    return `<section class="date-control" aria-label="日期">
+      <div class="date-heading">
+        <div class="date-choice">
+          <button type="button" class="button date-arrow" data-date-step="-1" aria-label="前一天"${calendarDay <= '1900-01-01' ? ' disabled' : ''}>‹</button>
+          <time datetime="${calendarDay}" id="selected-date">${html(displayDay)}</time>
+          <button type="button" class="button date-arrow" data-date-step="1" aria-label="后一天"${calendarDay >= today ? ' disabled' : ''}>›</button>
+        </div>
+        <div class="date-actions">
+          <button type="button" class="button secondary" data-date-picker aria-expanded="${Boolean(pickerMonth)}" aria-controls="date-popup">日历 <span aria-hidden="true">${pickerMonth ? '▴' : '▾'}</span></button>
+          <button type="button" class="quiet" data-calendar-today>今天</button>
+        </div>
+      </div>
+      <div class="calendar-grid week-strip"${pickerMonth ? ' hidden' : ''}>${week}</div>
+      <div id="date-popup"${pickerMonth ? '' : ' hidden'}>${calendar}</div>
+    </section>`;
+  }
+
+  function reportView() {
+    const month = calendarDay.slice(0, 7);
+    const result = L.report(data, month);
+    const hasFood = result.food.some(row => row.uses);
+    const showMonth = monthLabel(month);
+    const foodTotal = Object.keys(result.foodTotal.known).length || result.foodTotal.unknown
+      ? moneyText(result.foodTotal, result.foodTotal.unknown + ' 笔未填') : '—';
+    return `<div class="page-heading">
+      <div><h1 class="page-title">月报</h1></div>
+      <div class="row-actions">
+        <div class="month-switch">
+          <button type="button" class="button" data-report-month="-1" aria-label="上一份月报"${month <= '1900-01' ? ' disabled' : ''}>‹</button>
+          <strong class="num">${html(showMonth)}</strong>
+          <button type="button" class="button" data-report-month="1" aria-label="下一份月报"${month >= todayMonth() ? ' disabled' : ''}>›</button>
+        </div>
+      </div>
+    </div>
+    ${dayRecords('当天记录', entriesOnDay())}
+    <div class="report-stack">
+      <section class="panel">
+        <div class="section-head"><div><h2>吃饭</h2><p>支出按购买日期入账。</p></div><strong class="report-total num">${html(foodTotal)}</strong></div>
+        ${hasFood ? '<div class="report-grid">' + result.food.filter(row => row.uses).map(row => `
+          <article class="stat-card"><h3>${html(row.label)}</h3>
+            <dl><div><dt>买入</dt><dd>${html(quantityText(row.bought))}</dd></div><div><dt>吃掉</dt><dd>${html(quantityText(row.eaten))}</dd></div>
+            <div><dt>支出</dt><dd class="num">${html(moneyText(row.spent, row.spent.unknown + ' 笔未填'))}</dd></div></dl>
+          </article>`).join('') + '</div>' : '<p class="empty">这个月还没有吃饭记录。</p>'}
+      </section>
+      <section class="panel">
+        <div class="section-head"><div><h2>日用品</h2><p>月均按 30 天折算。金额按用到的采购批次估算。</p></div></div>
+        ${result.supplies.length ? '<div class="supply-stats">' + result.supplies.map(row => {
+          if (row.item.mode === 'expense') {
+            return `<article class="stat-card"><h3>${html(row.item.name)}</h3>
+              <dl><div><dt>本月支出</dt><dd>${html(moneyText(row.purchaseCost, '部分金额未填'))}</dd></div></dl></article>`;
+          }
+          const sample = row.item.mode === 'cycle'
+            ? row.samples ? '按 ' + row.samples + ' 次完整开封周期' : '等记完一次完整开封周期后估算'
+            : '按近 ' + row.sampleDays + ' 天的记录';
+          const unknown = '有部分用量未计价';
+          return `<article class="stat-card"><h3>${html(row.item.name)}</h3>
+            <dl><div><dt>${row.item.mode === 'cycle' ? '本月用完' : '本月用量'}</dt><dd>${html(countText(row.monthlyQty, row.item.unit))}</dd></div>
+              <div><dt>月均用量</dt><dd>${row.averageQty == null ? '—' : html(countText(row.averageQty, row.item.unit))}</dd></div>
+              ${L.isRice(row.item) ? `<div><dt>本月买入重量</dt><dd>${row.purchasedQty ? html(countText(row.purchasedQty, 'kg')) : '—'}</dd></div>
+                <div><dt>本月买入支出</dt><dd>${html(moneyText(row.purchaseCost, '部分金额未填'))}</dd></div>` : ''}
+              <div><dt>本月消耗金额</dt><dd>${html(moneyText(row.monthlyCost, unknown))}</dd></div>
+              <div><dt>月均消耗金额</dt><dd>${html(moneyText(row.averageCost, unknown))}</dd></div>
+              <div><dt>每 ${html(row.item.unit)} 平均可用</dt><dd>${row.daysPerUnit == null ? '—' : q(row.daysPerUnit) + ' 天'}</dd></div>
+              ${row.item.packSize && row.daysPerUnit != null ? '<div><dt>折合每个可用</dt><dd>' + q(row.daysPerUnit / row.item.packSize) + ' 天</dd></div>' : ''}</dl>
+            <p class="stat-foot">${html(sample)}</p></article>`;
+        }).join('') + '</div>' : '<p class="empty">开始记录日用品后，这里会显示当月用量和平均值。</p>'}
+      </section>
+    </div>`;
+  }
+
+  function history() {
+    const filterOptions = [['all', '所有类别'], ['food', '吃饭'], ['supplies', '日用品']];
+    const entries = L.ordered(data).reverse().filter(row =>
+      (historyAllDates || row.date === calendarDay) &&
+      (historyFilter === 'all' || (historyFilter === 'food' ? L.isFoodEntry(row) : !L.isFoodEntry(row))));
+    return `<div class="page-heading"><div><h1 class="page-title">${historyAllDates ? '全部记录' : '当天记录'}</h1></div>
+      <div class="row-actions">
+        <label class="check"><input type="checkbox" id="history-all"${historyAllDates ? ' checked' : ''}>所有日期</label>
+        <label class="field">筛选<select id="history-filter">${options(filterOptions, historyFilter)}</select></label>
+      </div></div>
+      <section class="panel">${entries.length ? '<ul class="rows">' + entries.slice(0, historyCount).map(entryRow).join('') + '</ul>'
+        : '<p class="empty">这个类别还没有记录。</p>'}
+        ${entries.length > historyCount ? '<button type="button" class="quiet" data-history-more>加载更多</button>' : ''}</section>`;
+  }
+
+  function settings() {
+    return `<div class="page-heading"><div><h1 class="page-title">设置</h1></div></div>
+      <div class="settings-grid">
+        <section class="panel">
+          <div class="section-head"><h2>GitHub 同步</h2></div>
+          <p class="hint" id="sync-status" role="status"></p>
+          <form class="form" id="sync-form">
+            <label class="field">私有账本仓库<input name="repo" required maxlength="140" autocapitalize="none" spellcheck="false" placeholder="用户名/仓库名" value="${html(config.repo)}"></label>
+            <label class="field">GitHub 令牌<input name="token" type="password" autocomplete="off" spellcheck="false" maxlength="300" placeholder="${config.token ? '已填写，留空沿用' : '粘贴 fine-grained token'}"></label>
+            <label class="check"><input name="remember" type="checkbox"${rememberToken ? ' checked' : ''}>在这台设备记住令牌</label>
+            <div class="form-actions">
+              <button type="submit" class="button primary" data-sync-submit>保存并同步</button>
+              ${config.repo ? '<button type="button" class="quiet" data-disconnect>断开</button>' : ''}
+            </div>
+          </form>
+          <details><summary>同步配置方法</summary>
+            <ol><li>在 GitHub 创建 Private 仓库，并勾选添加 README。</li>
+              <li>创建 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">fine-grained token</a>，仅选择这个私有仓库，给 <strong>Contents</strong> 授予 <strong>Read and write</strong>。</li>
+              <li>在这里填仓库和令牌。换手机时，在新设备填同一个仓库即可合并账本。</li></ol>
+            <p>网页仓库只放程序，账本保存在私有仓库的 <code>daily-usage-ledger.json</code>。</p>
+          </details>
+        </section>
+        <section class="panel">
+          <div class="section-head"><h2>本地 JSON 备份</h2></div>
+          <p class="hint">导出全部记录。导入会按记录合并，可以在离线时使用。</p>
+          <div class="form-actions">
+            <button type="button" class="button primary" data-export>导出 JSON</button>
+            <button type="button" class="button" data-import>导入 JSON</button>
+          </div>
+          <input id="import-file" type="file" accept=".json,application/json" hidden>
+          <label class="field">新记录的默认货币<select id="currency">${options(L.currencies, currency)}</select></label>
+        </section>
+      </div>
+      ${dayRecords('当天记录', entriesOnDay())}`;
+  }
+
+  function updateStatus() {
+    const connection = $('#connection');
+    connection.dataset.state = syncError || memoryOnly ? 'error' : lastSync ? 'ok' : 'local';
+    $('#connection-text').textContent = memoryOnly ? '需导出备份' : syncing ? '同步中' : syncError ? '同步待处理' : lastSync ? '已连接 GitHub' : '本机保存';
+    const status = $('#sync-status');
+    if (status) {
+      status.textContent = syncing ? '正在读取并合并记录…' : syncError || (lastSync ? '最近成功同步：' + lastSync : '绑定私有仓库后，在线时会自动同步。');
+      status.classList.toggle('warn', Boolean(syncError) && !syncing);
+    }
+    if ($('[data-sync-submit]')) $('[data-sync-submit]').disabled = syncing;
+    if ($('[data-disconnect]')) $('[data-disconnect]').disabled = syncing;
+  }
+
+  function render({ resetSettings = false } = {}) {
+    const content = { today: home, stock: inventory, report: reportView, history, settings };
+    const active = document.activeElement;
+    const activeFoodRow = active?.closest('.food-line');
+    const previousSettings = $('#sync-form');
+    const settingsDraft = !resetSettings && view === 'settings' && previousSettings ? new FormData(previousSettings) : null;
+    const settingsFocus = settingsDraft && previousSettings.contains(document.activeElement) ? document.activeElement.name : '';
+    const jumpDraft = $('#calendar-jump')?.value;
+    const warning = damaged
+      ? '本机原有账本无法读取。应用保留了原数据，新记录请先导出。可以用正常的 JSON 备份恢复。'
+      : memoryOnly ? '当前浏览器无法保存账本，离开网页前请导出 JSON。' : '';
+    main.innerHTML = (warning ? '<p class="empty warn">' + html(warning) + '</p>' : '') + dateControl() + content[view]();
+    if (settingsDraft) {
+      const form = $('#sync-form');
+      form.elements.repo.value = settingsDraft.get('repo');
+      form.elements.token.value = settingsDraft.get('token');
+      form.elements.remember.checked = settingsDraft.has('remember');
+      form.elements.namedItem(settingsFocus)?.focus({ preventScroll: true });
+    }
+    if (pickerMonth && jumpDraft) $('#calendar-jump').value = jumpDraft;
+    if (activeFoodRow && active.name) {
+      foodForm(activeFoodRow.dataset.foodRow)?.elements.namedItem(active.name)?.focus({ preventScroll: true });
+    }
+    document.querySelectorAll('.navigation [data-view]').forEach(button => {
+      if (button.dataset.view === view) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    });
+    updateStatus();
+  }
+
+  function navigate(next) {
+    if (next === 'history' && view !== 'history') {
+      historyCount = 30;
+      historyAllDates = true;
+    }
+    pickerMonth = null;
+    view = next;
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  function selectDay(day, focusOn = null) {
+    if (!L.validDate(day) || day > dateNow()) return;
+    calendarDay = day;
+    pickerMonth = null;
+    historyAllDates = false;
+    historyCount = 30;
+    render();
+    const selected = `[data-day="${calendarDay}"]`;
+    (main.querySelector(focusOn ?? selected + '[aria-pressed="true"]') ?? main.querySelector(selected))?.focus({ preventScroll: true });
+  }
+
+  function shiftSelectedMonth(step) {
+    const target = L.moveMonth(calendarDay.slice(0, 7), step);
+    if (target < '1900-01' || target > todayMonth()) return;
+    const days = L.calendarDates(target).filter(Boolean);
+    const selected = days[Math.min(days.length, Number(calendarDay.slice(8))) - 1];
+    selectDay(selected > dateNow() ? dateNow() : selected, `[data-report-month="${step}"]:enabled`);
+  }
+
+  function showEditor(title, description, body, submit, entry) {
+    editorInner.innerHTML = `<div class="section-head"><div><h2 id="editor-title">${html(title)}</h2>
+      ${description ? '<p>' + html(description) + '</p>' : ''}</div>
+      <button class="quiet close" type="button" data-close aria-label="关闭" autofocus>×</button></div>
+      <form class="form" id="editor-form">${body}
+        <p id="editor-error" class="form-error" role="alert" hidden></p>
+        <div class="form-actions">
+          ${entry ? '<button class="quiet danger" type="button" data-delete>删除</button>' : ''}
+          <button class="button primary" type="submit">保存</button>
+        </div>
+      </form>`;
+    const form = $('#editor-form');
+    const errorLabel = $('#editor-error');
+    const requireCurrent = () => {
+      if (entry && !data.entries.some(row => row.id === entry.id && !row.deleted && row.stamp === entry.stamp)) {
+        throw new Error('这条记录已在别处更新，请关闭后重新打开。');
+      }
+    };
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      try {
+        requireCurrent();
+        submit(new FormData(form));
+        editor.close();
+        render();
+        tell('已保存');
+      } catch (error) {
+        errorLabel.textContent = error.message;
+        errorLabel.hidden = false;
+      }
+    });
+    editorInner.querySelector('[data-close]').addEventListener('click', () => editor.close());
+    const remove = editorInner.querySelector('[data-delete]');
+    if (remove) {
+      remove.addEventListener('click', () => {
+        try {
+          requireCurrent();
+          if (entry.type === 'open' && data.entries.some(e => !e.deleted && e.cycleId === entry.id)) {
+            throw new Error('这次开封已关联余量或用完记录。请先在全部记录中处理相关记录。');
+          }
+          deleteEntry(entry);
+          editor.close();
+          render();
+        } catch (error) {
+          errorLabel.textContent = error.message;
+          errorLabel.hidden = false;
+        }
+      });
+    }
+    editor.showModal();
+    return form;
+  }
+
+  const numericField = (label, name, value, { required = false, zero = false, integer = false, disabled = false } = {}) =>
+    `<label class="field"><span>${html(label)}</span><input type="number" inputmode="${integer ? 'numeric' : 'decimal'}" name="${name}"
+      min="${zero ? 0 : integer ? 1 : 0.0000001}" max="1000000000" step="${integer ? '1' : 'any'}" value="${html(value)}"${required ? ' required' : ''}${disabled ? ' disabled' : ''}></label>`;
+  const selectField = (label, name, choices, value) =>
+    `<label class="field">${html(label)}<select name="${name}">${options(choices, value)}</select></label>`;
+  const dateField = (label, date) =>
+    `<label class="field">${html(label)}<input type="date" name="date" min="1900-01-01" max="${dateNow()}" value="${html(date ?? calendarDay)}" required></label>`;
+  const noteField = note => `<label class="field">备注（选填）<input name="note" maxlength="160" value="${html(note)}"></label>`;
+  const unitOptions = L.allUnits.map(unit => [unit, unit]);
+  function optionalNumber(fields, key) {
+    const value = fields.get(key);
+    return value == null || value === '' ? null : Number(value);
+  }
+
+  const foodForm = id => main.querySelector(`[data-food-row="${id}"]`);
+
+  function refreshFoodView(day, category) {
+    const count = data.entries.filter(row => !row.deleted && row.date === day).length;
+    for (const button of main.querySelectorAll(`[data-day="${day}"]`)) {
+      const marker = button.querySelector('.day-marker');
+      if (!marker && count) button.insertAdjacentHTML('beforeend', '<span class="day-marker" aria-hidden="true"></span>');
+      if (marker && !count) marker.remove();
+      const date = day + (day === dateNow() ? '（今天）' : '');
+      button.setAttribute('aria-label', date + (count ? '，' + count + ' 条记录' : ''));
+    }
+    if (view !== 'today' || day !== calendarDay) return;
+    const entries = entriesOnDay('food');
+    $('#food-total').textContent = foodTotal(entries);
+    main.querySelector(`[data-food-category="${category}"] .food-subtotal`).textContent = foodTotal(entries.filter(row => row.category === category));
+  }
+
+  function showFoodError(form, message) {
+    const error = form?.querySelector('.food-line-error');
+    if (!error) return;
+    error.textContent = message;
+    error.hidden = !message;
+  }
+
+  function commitFoodLine(id) {
+    clearTimeout(foodTimers.get(id));
+    foodTimers.delete(id);
+    const draft = foodDrafts.get(id);
+    if (!draft) return true;
+    const form = foodForm(id);
+    const old = data.entries.find(row => row.id === id);
+    if (old && (old.deleted || old.stamp !== draft.stamp)) {
+      showFoodError(form, '这行已在另一设备更新，请重新打开当前日期。');
+      foodDrafts.delete(id);
+      return false;
+    }
+    const cost = draft.flow === 'eat' || draft.cost === '' ? null : Number(draft.cost);
+    let qty = draft.qty === '' ? null : Number(draft.qty);
+    if (!old && qty == null && cost != null && isMeal(draft.category) && draft.flow === 'both') qty = 1;
+    if (cost == null && qty == null) {
+      showFoodError(form, old ? '请填金额或数量，也可删除这行。' : '');
+      return false;
+    }
+    if (form?.querySelector(':invalid')) {
+      showFoodError(form, '请检查这行的金额或数量。');
+      return false;
+    }
+    const fields = {
+      id, date: draft.date, category: draft.category, type: 'food', flow: draft.flow,
+      cost, currency: cost == null ? null : draft.currency, qty, unit: qty == null ? null : draft.unit,
+      name: draft.name.trim(), note: draft.note.trim()
+    };
+    try {
+      if (!old || Object.entries(fields).some(([key, value]) => old[key] !== value)) {
+        put(makeEntry(fields, old));
+        refreshFoodView(draft.date, draft.category);
+        if (draft.date === calendarDay && view === 'today') {
+          $('#food-status').textContent = '已自动保存';
+          const list = $('#food-names-' + draft.category);
+          if (fields.name && !Array.from(list.options).some(option => option.value === fields.name)) {
+            const option = document.createElement('option');
+            option.value = fields.name;
+            list.append(option);
+          }
+        }
+      }
+      if (form) {
+        form.dataset.stamp = data.entries.find(row => row.id === id).stamp;
+        if (qty != null && form.elements.qty.value === '') form.elements.qty.value = qty;
+        form.querySelector('summary').textContent = qty == null ? '数量等（选填）' : '数量 ' + countText(qty, fields.unit);
+      }
+      foodDrafts.delete(id);
+      showFoodError(form, '');
+      return true;
+    } catch (error) {
+      showFoodError(form, error.message);
+      return false;
+    }
+  }
+
+  function queueFoodLine(form, immediate = false) {
+    const { foodRow: id, date, category, stamp } = form.dataset;
+    const fields = Object.fromEntries(new FormData(form));
+    foodDrafts.set(id, {
+      ...fields, id, date, category, stamp: Number(stamp) || null,
+      cost: form.elements.cost.value, details: form.querySelector('details').open
+    });
+    clearTimeout(foodTimers.get(id));
+    if (immediate) return commitFoodLine(id);
+    foodTimers.set(id, setTimeout(() => commitFoodLine(id), 550));
+  }
+
+  function addFoodLine(category, focus = true) {
+    const row = newFoodLine(category);
+    const group = main.querySelector(`[data-food-category="${category}"] .food-category-rows`);
+    group.insertAdjacentHTML('beforeend', foodLine(row));
+    if (focus) foodForm(row.id).elements.name.focus();
+  }
+
+  function removeFoodLine(form) {
+    const { foodRow: id, date, category } = form.dataset;
+    clearTimeout(foodTimers.get(id));
+    foodTimers.delete(id);
+    foodDrafts.delete(id);
+    const row = data.entries.find(entry => entry.id === id && !entry.deleted);
+    if (row) deleteEntry(row);
+    const group = form.parentElement;
+    form.remove();
+    if (!group.children.length) addFoodLine(category, false);
+    refreshFoodView(date, category);
+  }
+
+  function saveFood(fields, date, entry) {
+    const flow = fields.get('flow');
+    const qty = optionalNumber(fields, 'qty');
+    const cost = flow === 'eat' ? null : optionalNumber(fields, 'cost');
+    if (qty == null && cost == null) throw new Error(flow === 'eat' ? '请输入吃掉的数量。' : '请输入金额或数量。');
+    put(makeEntry({
+      type: 'food', category: fields.get('category'), flow, name: fields.get('name').trim(),
+      date, note: fields.get('note').trim(), qty, unit: fields.get('unit'), cost, currency: fields.get('currency')
+    }, entry));
+  }
+
+  function editFood(entry) {
+    const oldCategory = [L.legacyRiceCategory, L.legacySnackCategory].find(([key]) => key === entry.category);
+    const categories = oldCategory ? [...L.categories, oldCategory] : L.categories;
+    const defaultUnit = categories.find(([key]) => key === entry.category)?.[2];
+    const form = showEditor('编辑吃饭记录', '', `
+      <div class="form-row">
+        ${selectField('分类', 'category', categories, entry.category)}
+        ${selectField('怎么记', 'flow', foodFlows, entry.flow)}
+      </div>
+      <label class="field">品名（选填）<input name="name" maxlength="60" value="${html(entry.name)}" placeholder="如鸡胸肉、面包"></label>
+      <div class="form-row">
+        ${numericField('数量', 'qty', entry.qty)}
+        ${selectField('单位', 'unit', unitOptions, entry.unit ?? defaultUnit)}
+      </div>
+      <div class="form-row" id="food-cost">
+        ${numericField('实付金额', 'cost', entry.cost, { zero: true })}
+        ${selectField('货币', 'currency', L.currencies, entry.currency ?? currency)}
+      </div>
+      <p class="hint" id="food-hint"></p>
+      ${dateField('日期', entry.date)}
+      ${noteField(entry.note)}`, fields => saveFood(fields, fields.get('date'), entry), entry);
+
+    const updateFlow = () => {
+      const onlyEat = form.elements.flow.value === 'eat';
+      $('#food-cost').hidden = onlyEat;
+      form.elements.cost.disabled = onlyEat;
+      $('#food-hint').textContent = onlyEat ? '只计入食用量，适合之前已经记过买入的食材。' : '数量和金额可以只填一项。';
+    };
+    form.elements.flow.addEventListener('change', updateFlow);
+    form.elements.category.addEventListener('change', event => {
+      const category = categories.find(([key]) => key === event.target.value);
+      form.elements.unit.value = category[2];
+    });
+    updateFlow();
+  }
+
+  function editSupply(kind, item, entry) {
+    const expense = item.mode === 'expense';
+    const state = expense ? null : stockFor(item.id, entry?.date ?? calendarDay);
+    const remaining = item.mode === 'remaining';
+    const rice = L.isRice(item);
+    const requiredNumber = { required: true, integer: item.mode === 'cycle' || item.whole, zero: kind === 'stock' };
+    let body = '';
+    let description = '';
+    if (kind === 'buy') {
+      if (!expense) body += numericField('买入总量（' + item.unit + '）', 'qty', entry?.qty, requiredNumber);
+      const costRequired = rice || expense;
+      body += '<div class="form-row">' + numericField(costRequired ? '实付金额' : '实付金额（选填）', 'cost', entry?.cost, { zero: true, required: costRequired }) +
+        selectField('货币', 'currency', L.currencies, entry?.currency ?? currency) + '</div>';
+      if (!expense) description = item.packSize ? '按包记，每包 ' + item.packSize + ' 个。金额填这次买入的总额。' : '金额填这次买入的总额。';
+    }
+    if (kind === 'use') {
+      const previous = L.ordered(data).reverse().find(row => row.itemId === item.id && row.type === 'use' && row.date <= calendarDay);
+      body += numericField('本次用量（' + item.unit + '）', 'qty', entry?.qty ?? previous?.qty ?? item.quick, requiredNumber);
+      if (item.packSize) description = '1 包是 ' + item.packSize + ' 个，只用 1 个可以填 0.1 包。';
+      if (rice) description = '按 kg 填。例如用了 100 克，就填 0.1。';
+    }
+    if (kind === 'stock') {
+      const label = remaining ? '当前余量' : item.mode === 'cycle' ? '未开封库存' : '实际库存';
+      body += numericField(label + '（' + item.unit + '）', 'qty', entry?.qty ?? (state.tracked ? state.stock : null), requiredNumber);
+      description = remaining
+        ? '填手头所有替换装的余量。一份未开封加半份正在用，就填 1.5。余量减少的部分会计入用量。'
+        : '把当前库存校正到这个数，盘点量不会计入消耗。';
+    }
+    if (kind === 'open') {
+      body += `
+        <label class="check"><input name="from-stock" type="checkbox"${(entry?.fromStock ?? state.stock >= 1) ? ' checked' : ''}>从已登记的未开封库存扣 1 ${html(item.unit)}</label>
+        <label class="check"><input name="known-start" type="checkbox"${(entry?.knownStart ?? state.stock >= 1) ? ' checked' : ''}>知道开封日期，可用于估算使用周期</label>
+        ${selectField('大致剩余量', 'level', L.levels, entry?.level ?? 'full')}`;
+      description = '已经开封一阵也可以登记。记不清哪天开的，就取消勾选「知道开封日期」。';
+    }
+    if (kind === 'level') body += selectField('大致剩余量', 'level', L.levels, entry?.level ?? state.opened?.level);
+    if (kind === 'finish') description = '这次会计入用完 1 ' + item.unit + '。有开封日期时，也会更新平均使用周期。';
+    body += dateField('日期', entry?.date) + noteField(entry?.note);
+    showEditor((entry ? '编辑' : '') + supplyLabel(kind, item) + ' · ' + item.name, description, body, fields => {
+      const row = { type: kind, itemId: item.id, date: fields.get('date'), note: fields.get('note').trim() };
+      if (['buy', 'use', 'stock'].includes(kind)) row.qty = expense ? null : Number(fields.get('qty'));
+      if (kind === 'buy') {
+        row.cost = optionalNumber(fields, 'cost');
+        row.currency = fields.get('currency');
+      }
+      if (['open', 'level'].includes(kind)) row.level = fields.get('level');
+      if (kind === 'open') {
+        row.fromStock = fields.has('from-stock');
+        row.knownStart = fields.has('known-start');
+        const closest = L.ordered(data).find(e => e.cycleId === entry?.id && ['finish', 'level'].includes(e.type));
+        if (closest && row.date > closest.date) throw new Error('开封日期不能晚于这次的余量或用完记录。');
+        if (!entry && stockFor(item.id, row.date).opened) throw new Error('这一天已有开封记录，请先处理之后再开封。');
+      }
+      if (['level', 'finish'].includes(kind)) {
+        row.cycleId = entry?.cycleId ?? state.opened?.id;
+        const cycle = data.entries.find(open => open.id === row.cycleId && !open.deleted);
+        if (!cycle || row.date < cycle.date) throw new Error('日期需要在这次开封之后。');
+        if (!entry && stockFor(item.id, row.date).opened?.id !== row.cycleId) throw new Error('所选日期的开封状态不同，请确认日期后重新记录。');
+        const done = L.ordered(data).find(e => e.type === 'finish' && e.cycleId === row.cycleId && e.id !== entry?.id);
+        if (kind === 'level' && done && row.date > done.date) throw new Error('余量日期不能晚于这次用完的日期。');
+      }
+      put(makeEntry(row, entry));
+    }, entry);
+  }
+
+  function addItem() {
+    const form = showEditor('添加日用品', '', `
+      <label class="field">名称<input name="name" maxlength="40" required></label>
+      ${selectField('分类', 'group', L.groups, 'other')}
+      ${selectField('记录方式', 'mode', [['count', '每次记用量'], ['cycle', '记开封和用完']], 'count')}
+      ${selectField('单位', 'unit', unitOptions, '个')}
+      <div id="quick-qty">${numericField('快捷按钮用量（选填）', 'quick', '')}</div>`, fields => {
+      const name = fields.get('name').trim();
+      if (!name) throw new Error('请输入用品名称。');
+      if (L.items(data).some(item => item.name === name)) throw new Error('已经有这个日用品了。');
+      put({
+        id: L.id(), stamp: clock(), deleted: false, name, group: fields.get('group'),
+        mode: fields.get('mode'), unit: fields.get('unit'),
+        quick: fields.get('mode') === 'count' ? optionalNumber(fields, 'quick') : null
+      }, 'items');
+    });
+    form.elements.mode.addEventListener('change', () => {
+      $('#quick-qty').hidden = form.elements.mode.value === 'cycle';
+    });
+  }
+
+  function quickButton(item) {
+    const label = item.packSize || item.whole ? countText(item.quick, item.whole ? '份' : item.unit) : q(item.quick);
+    return `<button type="button" class="inline-button" data-quick="${item.id}" aria-label="${html(item.name)} 用掉 ${item.quick} ${html(item.unit)}">+${html(label)}</button>`;
+  }
+
+  function quickUse(id) {
+    const item = itemById(id);
+    if (!item?.quick) return;
+    const row = makeEntry({ type: 'use', itemId: id, qty: item.quick });
+    put(row);
+    render();
+    main.querySelector('[data-quick="' + id + '"]')?.focus({ preventScroll: true });
+    tell(item.name + '已记录 ' + countText(item.quick, item.unit), () => {
+      put({ ...row, deleted: true, stamp: clock() });
+      render();
+      tell('已撤销用量');
+    });
+  }
+
+  function exportBackup() {
+    const backup = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(backup);
+    link.href = url;
+    link.download = '日常用量账本-' + dateNow() + '.json';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    tell('已开始下载 JSON 备份');
+  }
+
+  async function importBackup(file) {
+    try {
+      if (file.size > 30 * 1024 * 1024) throw new Error('文件超过 30 MB。');
+      const incoming = L.validate(JSON.parse(await file.text()));
+      const next = L.merge(data, incoming);
+      const added = next.entries.filter(row => !row.deleted).length - data.entries.filter(row => !row.deleted).length;
+      damaged = false;
+      persist(next);
+      render();
+      tell(added > 0 ? '已合并备份，新增 ' + added + ' 条记录' : '已合并备份');
+    } catch (error) {
+      tell(error instanceof SyntaxError ? '读不到有效的 JSON，原账本已保留。' : error.message);
+    }
+  }
+
+  function scheduleSync(delay = 2200) {
+    if (!config.token || !config.repo || !navigator.onLine) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => { void runSync(); }, delay);
+  }
+
+  function saveConfig(candidate, remember) {
+    config = candidate;
+    rememberToken = remember;
+    saveSetting(keys.repo, candidate.repo);
+    saveSetting(keys.token, remember ? candidate.token : '');
+    saveSetting(keys.token, remember ? '' : candidate.token, true);
+  }
+
+  async function runSync(candidate, remember) {
+    if (syncing) {
+      pending = true;
+      return;
+    }
+    const target = candidate ?? config;
+    if (!target.repo || !target.token) return;
+    syncing = true;
+    syncError = '';
+    updateStatus();
+    let update = false;
+    try {
+      const cloud = await GitHubLedger.sync(target, () => data);
+      const merged = L.merge(data, cloud);
+      update = !sameData(data, merged);
+      if (update) persist(merged, false);
+      if (!sameData(merged, cloud)) pending = true;
+      if (candidate) saveConfig(candidate, remember);
+      lastSync = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'short', timeStyle: 'short' }).format(new Date());
+      if (candidate) tell('GitHub 同步完成');
+    } catch (error) {
+      syncError = error instanceof SyntaxError ? 'GitHub 上的账本文件无法读取，请检查原始 JSON。' : error.message;
+    } finally {
+      syncing = false;
+      if (candidate && !syncError && view === 'settings') render({ resetSettings: true });
+      else if (update) render();
+      else updateStatus();
+      if (pending) {
+        pending = false;
+        scheduleSync();
+      }
+    }
+  }
+
+  document.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || button.disabled) return;
+    const action = button.dataset;
+    if ('historyFood' in action) historyFilter = 'food';
+    if (action.view) navigate(action.view);
+    if (action.foodAdd) addFoodLine(action.foodAdd);
+    if ('foodRemove' in action) removeFoodLine(button.closest('.food-line'));
+    if (action.reportMonth) shiftSelectedMonth(Number(action.reportMonth));
+    if (action.dateStep) selectDay(L.moveDate(calendarDay, Number(action.dateStep)), `[data-date-step="${action.dateStep}"]:enabled`);
+    if ('datePicker' in action) {
+      pickerMonth = pickerMonth ? null : calendarDay.slice(0, 7);
+      render();
+      $('[data-date-picker]').focus({ preventScroll: true });
+    }
+    if (action.calendarMonth && pickerMonth) {
+      pickerMonth = L.moveMonth(pickerMonth, Number(action.calendarMonth));
+      render();
+      (main.querySelector(`[data-calendar-month="${action.calendarMonth}"]:enabled`) ?? $('[data-date-picker]')).focus({ preventScroll: true });
+    }
+    if (action.day) selectDay(action.day);
+    if ('calendarToday' in action) selectDay(dateNow(), '[data-calendar-today]');
+    if (action.quick) quickUse(action.quick);
+    if (action.supply) editSupply(action.supply, itemById(action.item));
+    if ('addItem' in action) addItem();
+    if ('historyMore' in action) {
+      historyCount += 30;
+      render();
+    }
+    if (action.edit) {
+      const entry = data.entries.find(row => row.id === action.edit && !row.deleted);
+      if (entry?.type === 'food') editFood(entry);
+      else if (entry) editSupply(entry.type, itemById(entry.itemId), entry);
+    }
+    if ('export' in action) exportBackup();
+    if ('import' in action) $('#import-file').click();
+    if ('disconnect' in action) {
+      clearTimeout(syncTimer);
+      saveConfig({ repo: '', token: '' }, false);
+      lastSync = '';
+      syncError = '';
+      render({ resetSettings: true });
+      tell('已断开 GitHub，记录已保留在本机');
+    }
+    if (button.id === 'undo') undoAction?.();
+  });
+
+  document.addEventListener('change', event => {
+    const field = event.target;
+    if (field.form?.matches('.food-line')) {
+      const elements = field.form.elements;
+      elements.cost.disabled = elements.flow.value === 'eat';
+      elements.cost.labels[0].firstElementChild.textContent = '金额（' + L.lookup(L.currencies, elements.currency.value) + '）';
+      queueFoodLine(field.form, true);
+    }
+    if (field.id === 'import-file' && field.files[0]) {
+      const file = field.files[0];
+      field.value = '';
+      void importBackup(file);
+    }
+    if (field.id === 'currency') {
+      currency = field.value;
+      saveSetting(keys.currency, currency);
+      tell('已更新新记录的默认货币');
+    }
+    if (field.id === 'history-filter') {
+      historyFilter = field.value;
+      historyCount = 30;
+      render();
+    }
+    if (field.id === 'history-all') {
+      historyAllDates = field.checked;
+      historyCount = 30;
+      render();
+    }
+  });
+
+  document.addEventListener('input', event => {
+    const field = event.target;
+    if (field instanceof HTMLInputElement && field.form?.matches('.food-line')) queueFoodLine(field.form);
+  });
+
+  document.addEventListener('keydown', event => {
+    const field = event.target;
+    if (event.key !== 'Enter' || event.isComposing || !field.form?.matches('.food-line') || !['name', 'cost'].includes(field.name)) return;
+    event.preventDefault();
+    if (queueFoodLine(field.form, true) || field.name === 'name') addFoodLine(field.form.dataset.category);
+  });
+
+  document.addEventListener('submit', event => {
+    if (event.target.id === 'calendar-form') {
+      event.preventDefault();
+      selectDay(new FormData(event.target).get('date'));
+      return;
+    }
+    if (event.target.matches('.food-line')) {
+      event.preventDefault();
+      queueFoodLine(event.target, true);
+      return;
+    }
+    if (event.target.id !== 'sync-form') return;
+    event.preventDefault();
+    const fields = new FormData(event.target);
+    const repo = fields.get('repo').trim().replace(/^https:\/\/github\.com\//i, '').replace(/\/$/, '');
+    const token = fields.get('token').trim() || (config.repo.toLowerCase() === repo.toLowerCase() ? config.token : '');
+    if (!token) {
+      syncError = '请填入为这个私有仓库创建的 GitHub 令牌。';
+      updateStatus();
+      return;
+    }
+    void runSync({ repo, token }, fields.has('remember'));
+  });
+
+  window.addEventListener('pagehide', () => {
+    for (const id of foodTimers.keys()) commitFoodLine(id);
+  });
+
+  window.addEventListener('storage', event => {
+    if (event.key !== keys.data || !event.newValue) return;
+    try {
+      const saved = L.validate(JSON.parse(event.newValue));
+      const merged = L.merge(data, saved);
+      if (sameData(data, merged)) return;
+      if (sameData(saved, merged)) {
+        data = merged;
+        for (const row of [...data.items, ...data.entries]) lastStamp = Math.max(lastStamp, row.stamp);
+      } else persist(merged);
+      render();
+    } catch {
+      tell('另一个窗口的记录无法读取。');
+    }
+  });
+  window.addEventListener('online', () => scheduleSync(50));
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      const today = dateNow();
+      if (calendarDay === observedToday || calendarDay > today) calendarDay = today;
+      observedToday = today;
+      if (view !== 'settings' && !editor.open) render();
+      scheduleSync(100);
+    }
+  });
+  setInterval(() => { if (!document.hidden) scheduleSync(50); }, 90000);
+  render();
+  scheduleSync(150);
+})();
+
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+}
+
+  </script>
+</body>
+</html>
