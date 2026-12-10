@@ -113,6 +113,14 @@ h3 { font-size: 1rem; line-height: 1.35; }
 .food-primary { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) 38px; }
 .food-secondary { grid-template-columns: minmax(0, 1fr) minmax(0, .7fr) minmax(0, 1.2fr); }
 .food-primary input[name="cost"] { text-align: right; }
+.amount-calculator { display: grid; gap: 4px; padding: 6px; margin-top: 4px; border-radius: 9px; background: var(--soft); }
+.amount-operators { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.amount-operators button {
+  padding: 0; border-radius: 6px; border: 1px solid var(--border); background: var(--surface);
+  color: var(--accent); font-size: 1rem; font-weight: 680;
+}
+.amount-operators button:last-child { background: var(--accent); color: white; border-color: var(--accent); }
+.amount-result { overflow-wrap: anywhere; min-height: 20px; font-size: .78rem; padding-inline: 3px; }
 .food-ledger details { font-size: .82rem; color: var(--muted); margin-top: 3px; }
 .food-ledger summary { cursor: pointer; min-height: 33px; align-content: center; color: var(--accent); }
 .food-ledger details .form-row { margin-top: 6px; }
@@ -300,10 +308,10 @@ dialog::backdrop { background: #172b24a0; }
   const currencies = [['JPY', '日元'], ['CNY', '人民币'], ['USD', '美元']];
   const seeds = [
     ['laundry-pods', '洗衣珠', 'laundry', 'count', '颗', 1],
-    ['bag-medium', '中号垃圾袋', 'laundry', 'count', '包', 1, 10],
-    ['bag-large', '大号垃圾袋', 'laundry', 'count', '包', 1, 10],
-    ['scent', '留香珠', 'laundry', 'count', '份替换装', 1, null, true],
-    ['softener', '柔软剂', 'laundry', 'count', '份替换装', 1, null, true],
+    ['bag-medium', '中号垃圾袋', 'laundry', 'count', '个', 1],
+    ['bag-large', '大号垃圾袋', 'laundry', 'count', '个', 1],
+    ['scent', '留香珠', 'laundry', 'count', '份替换装', 1, true],
+    ['softener', '柔软剂', 'laundry', 'count', '份替换装', 1, true],
     ['detergent', '洗衣粉', 'laundry', 'count', '瓶', null],
     ['facewash', '洗面奶', 'care', 'remaining', '份替换装'],
     ['moisturizer', '保湿剂', 'care', 'cycle', '瓶'],
@@ -319,8 +327,8 @@ dialog::backdrop { background: #172b24a0; }
     ['rice-white', '普通大米', 'consumables', 'count', 'kg'],
     ['rice-brown', '糙米', 'consumables', 'count', 'kg'],
     ['e-cigarette', '电子烟', 'consumables', 'expense', null]
-  ].map(([id, name, group, mode, unit, quick = null, packSize = null, whole = false]) =>
-    ({ id, name, group, mode, unit, quick, packSize, whole }));
+  ].map(([id, name, group, mode, unit, quick = null, whole = false]) =>
+    ({ id, name, group, mode, unit, quick, whole }));
   const legacy = [
     { id: 'detergent-grams', name: '洗衣粉（旧克数记录）', group: 'laundry', mode: 'count', unit: 'g', historical: true },
     { id: 'facewash-legacy', name: '洗面奶（旧开封记录）', group: 'care', mode: 'cycle', unit: '支', historical: true },
@@ -330,10 +338,12 @@ dialog::backdrop { background: #172b24a0; }
   const builtIns = [...seeds, ...legacy];
   const allUnits = [...units, '颗', '支'];
   const lookup = (rows, key) => rows.find(([id]) => id === key)?.[1];
-  const empty = () => ({ schema, version: 4, items: [], entries: [] });
+  const empty = () => ({ schema, version: 5, items: [], entries: [] });
   const rounded = n => Math.round(n * 1e8) / 1e8;
-  const amount = n => Number.isFinite(n) && n >= 0 && n <= 1e9;
-  const positive = n => amount(n) && n >= 0.0000001;
+  const amount = (n, limit = 1e9) => Number.isFinite(n) && n >= 0 && n <= limit;
+  const positive = (n, limit) => amount(n, limit) && n >= 0.0000001;
+  const isGarbageBag = id => id === 'bag-medium' || id === 'bag-large';
+  const quantityLimit = id => isGarbageBag(id) ? 1e10 : 1e9;
   const validKeys = /^[a-z0-9-]{1,80}$/;
   const datePattern = /^\d{4}-\d{2}-\d{2}$/;
   const dayMs = 86400000;
@@ -370,6 +380,59 @@ dialog::backdrop { background: #172b24a0; }
   const isFoodEntry = row => row.type === 'food' && row.category !== legacyRiceCategory[0];
   const isRice = item => item?.id === 'rice-white' || item?.id === 'rice-brown';
 
+  function parseAmount(text) {
+    const expression = String(text ?? '').normalize('NFKC').trim()
+      .replace(/−/g, '-').replace(/[×xX]/g, '*').replace(/÷/g, '/');
+    if (!expression) return null;
+    if (expression.length > 120) throw new Error('金额算式太长。');
+    const invalid = () => new Error('金额可填数字或加减乘除算式，例如 120 + 80。');
+    const pieces = expression.match(/\s+|(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?|[()+*/-]/gi);
+    if (!pieces || pieces.join('') !== expression) throw invalid();
+    const tokens = pieces.filter(token => token.trim());
+    let position = 0;
+
+    function operand() {
+      const token = tokens[position++];
+      if (token === '+' || token === '-') return (token === '-' ? -1 : 1) * operand();
+      if (token === '(') {
+        const value = sum();
+        if (tokens[position++] !== ')') throw invalid();
+        return value;
+      }
+      if (!token || !/^[\d.]/.test(token)) throw invalid();
+      const value = Number(token.replaceAll(',', ''));
+      if (!Number.isFinite(value)) throw invalid();
+      return value;
+    }
+
+    function product() {
+      let value = operand();
+      while (tokens[position] === '*' || tokens[position] === '/') {
+        const operation = tokens[position++];
+        const next = operand();
+        if (operation === '/' && next === 0) throw new Error('金额算式里不能除以零。');
+        value = operation === '*' ? value * next : value / next;
+      }
+      return value;
+    }
+
+    function sum() {
+      let value = product();
+      while (tokens[position] === '+' || tokens[position] === '-') {
+        const operation = tokens[position++];
+        const next = product();
+        value = operation === '+' ? value + next : value - next;
+      }
+      return value;
+    }
+
+    const evaluated = sum();
+    if (position !== tokens.length) throw invalid();
+    const total = tokens.length === 1 ? evaluated : Number(evaluated.toFixed(8));
+    if (!amount(total)) throw new Error('金额结果须在 0 到 10 亿之间。');
+    return total || 0;
+  }
+
   function supplyEvents(entry) {
     if (entry.type !== 'food') return [entry];
     if (isFoodEntry(entry)) return [];
@@ -394,8 +457,6 @@ dialog::backdrop { background: #172b24a0; }
     if (!row || row.type === 'food') return row;
     if (row.itemId === 'facewash') return { ...row, itemId: 'facewash-legacy' };
     if (row.itemId === 'detergent') return { ...row, itemId: 'detergent-grams' };
-    const item = seeds.find(item => item.id === row.itemId && item.packSize);
-    if (item && amount(row.qty)) return { ...row, qty: row.qty / item.packSize };
     return row;
   }
 
@@ -409,7 +470,7 @@ dialog::backdrop { background: #172b24a0; }
     const require = (condition, message) => {
       if (!condition) throw new Error(message);
     };
-    require(data?.schema === schema && [1, 2, 3, 4].includes(data.version) && Array.isArray(data.items) && Array.isArray(data.entries), '文件格式不匹配。请选择本应用导出的 JSON。');
+    require(data?.schema === schema && [1, 2, 3, 4, 5].includes(data.version) && Array.isArray(data.items) && Array.isArray(data.entries), '文件格式不匹配。请选择本应用导出的 JSON。');
     const identity = row => {
       require(row && typeof row.id === 'string' && validKeys.test(row.id) && Number.isSafeInteger(row.stamp) && row.stamp > 0, '文件里有无效的记录标识。');
       return { id: row.id, stamp: row.stamp, deleted: row.deleted === true };
@@ -427,6 +488,10 @@ dialog::backdrop { background: #172b24a0; }
     let sourceEntries = data.entries;
     if (data.version === 1) sourceEntries = sourceEntries.map(upgradeV1Entry);
     if (data.version < 3) sourceEntries = sourceEntries.map(upgradeV2Entry);
+    if (data.version >= 2 && data.version < 5) {
+      sourceEntries = sourceEntries.map(row => isGarbageBag(row?.itemId) && amount(row.qty)
+        ? { ...row, qty: Number((row.qty * 10).toPrecision(15)) } : row);
+    }
     const entries = unique(sourceEntries.map(row => {
       const base = identity(row);
       require(validDate(row.date) && Number.isSafeInteger(row.created) && row.created > 0 && typeof row.note === 'string' && row.note.length <= 160, '文件里有无效的记录日期或备注。');
@@ -451,7 +516,8 @@ dialog::backdrop { background: #172b24a0; }
       }
       if (['buy', 'use', 'stock'].includes(row.type)) {
         const indivisible = item.mode === 'cycle' || item.whole;
-        require((row.type === 'stock' ? amount(row.qty) : positive(row.qty)) && (!indivisible || Number.isInteger(row.qty)) && (row.type !== 'use' || item.mode === 'count'), '文件里有无效的日用品数量。');
+        const limit = quantityLimit(item.id);
+        require((row.type === 'stock' ? amount(row.qty, limit) : positive(row.qty, limit)) && (!indivisible || Number.isInteger(row.qty)) && (row.type !== 'use' || item.mode === 'count'), '文件里有无效的日用品数量。');
         return { ...entry, qty: row.qty };
       }
       require(item.mode === 'cycle' && ['open', 'level', 'finish'].includes(row.type), '文件里有无效的日用品操作。');
@@ -637,7 +703,7 @@ dialog::backdrop { background: #172b24a0; }
 
   globalThis.Ledger = {
     categories, recordedCategories, legacyRiceCategory, legacySnackCategory, groups, levels, allUnits, currencies, lookup, empty, id, localDate, validDate, moveDate, moveMonth, daysBetween, calendarDates,
-    ordered, items, isFoodEntry, isRice, supplyEvents, validate, merge, replay, report
+    ordered, items, isFoodEntry, isRice, isGarbageBag, quantityLimit, parseAmount, supplyEvents, validate, merge, replay, report
   };
 })();
 
@@ -950,9 +1016,10 @@ dialog::backdrop { background: #172b24a0; }
         <label class="field">小分类（选填）
           <input name="name" list="food-names-${record.category}" maxlength="60" placeholder="可留空" value="${html(record.name)}">
         </label>
-        ${numericField('金额（' + L.lookup(L.currencies, amountCurrency) + '）', 'cost', record.cost, { zero: true, disabled: record.flow === 'eat' })}
+        ${amountField('金额（' + L.lookup(L.currencies, amountCurrency) + '）', record.cost, { disabled: record.flow === 'eat' })}
         <button type="button" class="quiet food-remove" data-food-remove aria-label="删除这行">×</button>
       </div>
+      ${amountTools()}
       <details id="food-detail-${record.id}"${record.details ? ' open' : ''}>
         <summary>${quantity ? '数量 ' + html(quantity) : '数量等（选填）'}</summary>
         <div class="food-secondary">
@@ -1149,8 +1216,7 @@ dialog::backdrop { background: #172b24a0; }
                 <div><dt>本月买入支出</dt><dd>${html(moneyText(row.purchaseCost, '部分金额未填'))}</dd></div>` : ''}
               <div><dt>本月消耗金额</dt><dd>${html(moneyText(row.monthlyCost, unknown))}</dd></div>
               <div><dt>月均消耗金额</dt><dd>${html(moneyText(row.averageCost, unknown))}</dd></div>
-              <div><dt>每 ${html(row.item.unit)} 平均可用</dt><dd>${row.daysPerUnit == null ? '—' : q(row.daysPerUnit) + ' 天'}</dd></div>
-              ${row.item.packSize && row.daysPerUnit != null ? '<div><dt>折合每个可用</dt><dd>' + q(row.daysPerUnit / row.item.packSize) + ' 天</dd></div>' : ''}</dl>
+              <div><dt>每 ${html(row.item.unit)} 平均可用</dt><dd>${row.daysPerUnit == null ? '—' : q(row.daysPerUnit) + ' 天'}</dd></div></dl>
             <p class="stat-foot">${html(sample)}</p></article>`;
         }).join('') + '</div>' : '<p class="empty">开始记录日用品后，这里会显示当月用量和平均值。</p>'}
       </section>
@@ -1334,9 +1400,49 @@ dialog::backdrop { background: #172b24a0; }
     return form;
   }
 
-  const numericField = (label, name, value, { required = false, zero = false, integer = false, disabled = false } = {}) =>
+  const numericField = (label, name, value, { required = false, zero = false, integer = false, max = 1e9 } = {}) =>
     `<label class="field"><span>${html(label)}</span><input type="number" inputmode="${integer ? 'numeric' : 'decimal'}" name="${name}"
-      min="${zero ? 0 : integer ? 1 : 0.0000001}" max="1000000000" step="${integer ? '1' : 'any'}" value="${html(value)}"${required ? ' required' : ''}${disabled ? ' disabled' : ''}></label>`;
+      min="${zero ? 0 : integer ? 1 : 0.0000001}" max="${max}" step="${integer ? '1' : 'any'}" value="${html(value)}"${required ? ' required' : ''}></label>`;
+  const amountField = (label, value, { required = false, disabled = false } = {}) =>
+    `<label class="field"><span>${html(label)}</span><input type="text" inputmode="decimal" name="cost" data-amount-input maxlength="120"
+      autocomplete="off" placeholder="金额或算式" value="${html(value)}"${required ? ' required' : ''}${disabled ? ' disabled' : ''}></label>`;
+  const amountOperations = [['+', '加'], ['−', '减'], ['×', '乘'], ['÷', '除'], ['(', '左括号'], [')', '右括号'], ['=', '计算']];
+  const amountTools = () => `<div class="amount-calculator" hidden>
+    <div class="amount-operators">${amountOperations.map(([symbol, label]) =>
+      `<button type="button" data-amount-op="${symbol}" aria-label="${label}">${symbol}</button>`).join('')}</div>
+    <output class="amount-result" aria-live="polite"></output>
+  </div>`;
+
+  function updateAmountPreview(input, showInvalid = false) {
+    const output = input.form.querySelector('.amount-result');
+    output.classList.remove('warn');
+    try {
+      const total = L.parseAmount(input.value);
+      output.textContent = total == null ? '可直接输入算式' : '＝ ' + price(total, input.form.elements.currency.value);
+    } catch (error) {
+      output.textContent = showInvalid ? error.message : '';
+      output.classList.toggle('warn', showInvalid);
+    }
+  }
+
+  function applyAmountOperation(button) {
+    const input = button.form.elements.cost;
+    const operation = button.dataset.amountOp;
+    if (operation === '=') {
+      try {
+        const total = L.parseAmount(input.value);
+        if (total != null) input.value = String(total);
+      } catch {
+        updateAmountPreview(input, true);
+        return;
+      }
+    } else if (input.value.length < input.maxLength) {
+      input.setRangeText(operation, input.selectionStart, input.selectionEnd, 'end');
+    }
+    input.focus({ preventScroll: true });
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    if (operation === '=') input.dispatchEvent(new Event('change', { bubbles: true }));
+  }
   const selectField = (label, name, choices, value) =>
     `<label class="field">${html(label)}<select name="${name}">${options(choices, value)}</select></label>`;
   const dateField = (label, date) =>
@@ -1372,7 +1478,7 @@ dialog::backdrop { background: #172b24a0; }
     error.hidden = !message;
   }
 
-  function commitFoodLine(id) {
+  function commitFoodLine(id, showInvalid = true) {
     clearTimeout(foodTimers.get(id));
     foodTimers.delete(id);
     const draft = foodDrafts.get(id);
@@ -1384,7 +1490,13 @@ dialog::backdrop { background: #172b24a0; }
       foodDrafts.delete(id);
       return false;
     }
-    const cost = draft.flow === 'eat' || draft.cost === '' ? null : Number(draft.cost);
+    let cost;
+    try {
+      cost = draft.flow === 'eat' ? null : L.parseAmount(draft.cost);
+    } catch (error) {
+      showFoodError(form, showInvalid ? error.message : '');
+      return false;
+    }
     let qty = draft.qty === '' ? null : Number(draft.qty);
     if (!old && qty == null && cost != null && isMeal(draft.category) && draft.flow === 'both') qty = 1;
     if (cost == null && qty == null) {
@@ -1437,7 +1549,7 @@ dialog::backdrop { background: #172b24a0; }
     });
     clearTimeout(foodTimers.get(id));
     if (immediate) return commitFoodLine(id);
-    foodTimers.set(id, setTimeout(() => commitFoodLine(id), 550));
+    foodTimers.set(id, setTimeout(() => commitFoodLine(id, false), 550));
   }
 
   function addFoodLine(category, focus = true) {
@@ -1463,7 +1575,7 @@ dialog::backdrop { background: #172b24a0; }
   function saveFood(fields, date, entry) {
     const flow = fields.get('flow');
     const qty = optionalNumber(fields, 'qty');
-    const cost = flow === 'eat' ? null : optionalNumber(fields, 'cost');
+    const cost = flow === 'eat' ? null : L.parseAmount(fields.get('cost'));
     if (qty == null && cost == null) throw new Error(flow === 'eat' ? '请输入吃掉的数量。' : '请输入金额或数量。');
     put(makeEntry({
       type: 'food', category: fields.get('category'), flow, name: fields.get('name').trim(),
@@ -1486,9 +1598,10 @@ dialog::backdrop { background: #172b24a0; }
         ${selectField('单位', 'unit', unitOptions, entry.unit ?? defaultUnit)}
       </div>
       <div class="form-row" id="food-cost">
-        ${numericField('实付金额', 'cost', entry.cost, { zero: true })}
+        ${amountField('实付金额', entry.cost)}
         ${selectField('货币', 'currency', L.currencies, entry.currency ?? currency)}
       </div>
+      ${amountTools()}
       <p class="hint" id="food-hint"></p>
       ${dateField('日期', entry.date)}
       ${noteField(entry.note)}`, fields => saveFood(fields, fields.get('date'), entry), entry);
@@ -1512,20 +1625,20 @@ dialog::backdrop { background: #172b24a0; }
     const state = expense ? null : stockFor(item.id, entry?.date ?? calendarDay);
     const remaining = item.mode === 'remaining';
     const rice = L.isRice(item);
-    const requiredNumber = { required: true, integer: item.mode === 'cycle' || item.whole, zero: kind === 'stock' };
+    const bag = L.isGarbageBag(item.id);
+    const requiredNumber = { required: true, integer: item.mode === 'cycle' || item.whole, zero: kind === 'stock', max: L.quantityLimit(item.id) };
     let body = '';
     let description = '';
     if (kind === 'buy') {
       if (!expense) body += numericField('买入总量（' + item.unit + '）', 'qty', entry?.qty, requiredNumber);
       const costRequired = rice || expense;
-      body += '<div class="form-row">' + numericField(costRequired ? '实付金额' : '实付金额（选填）', 'cost', entry?.cost, { zero: true, required: costRequired }) +
-        selectField('货币', 'currency', L.currencies, entry?.currency ?? currency) + '</div>';
-      if (!expense) description = item.packSize ? '按包记，每包 ' + item.packSize + ' 个。金额填这次买入的总额。' : '金额填这次买入的总额。';
+      body += '<div class="form-row">' + amountField(costRequired ? '实付金额' : '实付金额（选填）', entry?.cost, { required: costRequired }) +
+        selectField('货币', 'currency', L.currencies, entry?.currency ?? currency) + '</div>' + amountTools();
+      if (!expense) description = bag ? '买了几个就填几个。例如两包各 10 个，数量填 20。' : '金额填这次买入的总额。';
     }
     if (kind === 'use') {
       const previous = L.ordered(data).reverse().find(row => row.itemId === item.id && row.type === 'use' && row.date <= calendarDay);
       body += numericField('本次用量（' + item.unit + '）', 'qty', entry?.qty ?? previous?.qty ?? item.quick, requiredNumber);
-      if (item.packSize) description = '1 包是 ' + item.packSize + ' 个，只用 1 个可以填 0.1 包。';
       if (rice) description = '按 kg 填。例如用了 100 克，就填 0.1。';
     }
     if (kind === 'stock') {
@@ -1549,7 +1662,8 @@ dialog::backdrop { background: #172b24a0; }
       const row = { type: kind, itemId: item.id, date: fields.get('date'), note: fields.get('note').trim() };
       if (['buy', 'use', 'stock'].includes(kind)) row.qty = expense ? null : Number(fields.get('qty'));
       if (kind === 'buy') {
-        row.cost = optionalNumber(fields, 'cost');
+        row.cost = L.parseAmount(fields.get('cost'));
+        if ((rice || expense) && row.cost == null) throw new Error('请填实付金额。');
         row.currency = fields.get('currency');
       }
       if (['open', 'level'].includes(kind)) row.level = fields.get('level');
@@ -1594,7 +1708,7 @@ dialog::backdrop { background: #172b24a0; }
   }
 
   function quickButton(item) {
-    const label = item.packSize || item.whole ? countText(item.quick, item.whole ? '份' : item.unit) : q(item.quick);
+    const label = L.isGarbageBag(item.id) || item.whole ? countText(item.quick, item.whole ? '份' : item.unit) : q(item.quick);
     return `<button type="button" class="inline-button" data-quick="${item.id}" aria-label="${html(item.name)} 用掉 ${item.quick} ${html(item.unit)}">+${html(label)}</button>`;
   }
 
@@ -1692,6 +1806,7 @@ dialog::backdrop { background: #172b24a0; }
     const button = event.target.closest('button');
     if (!button || button.disabled) return;
     const action = button.dataset;
+    if (action.amountOp) applyAmountOperation(button);
     if ('historyFood' in action) historyFilter = 'food';
     if (action.view) navigate(action.view);
     if (action.foodAdd) addFoodLine(action.foodAdd);
@@ -1767,7 +1882,26 @@ dialog::backdrop { background: #172b24a0; }
 
   document.addEventListener('input', event => {
     const field = event.target;
+    if (field.matches('[data-amount-input]')) updateAmountPreview(field);
     if (field instanceof HTMLInputElement && field.form?.matches('.food-line')) queueFoodLine(field.form);
+  });
+
+  document.addEventListener('pointerdown', event => {
+    if (event.target.closest('[data-amount-op]')) event.preventDefault();
+  });
+
+  document.addEventListener('focusin', event => {
+    const field = event.target;
+    if (!field.matches('[data-amount-input]')) return;
+    field.form.querySelector('.amount-calculator').hidden = false;
+    updateAmountPreview(field);
+  });
+
+  document.addEventListener('focusout', event => {
+    const field = event.target;
+    const tools = field.form?.querySelector('.amount-calculator');
+    if (!tools || (!field.matches('[data-amount-input]') && !tools.contains(field))) return;
+    if (event.relatedTarget !== field.form.elements.cost && !tools.contains(event.relatedTarget)) tools.hidden = true;
   });
 
   document.addEventListener('keydown', event => {

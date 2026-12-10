@@ -1,7 +1,7 @@
 'use strict';
 
 const prefix = 'daily-usage-app:' + self.registration.scope + ':';
-const name = prefix + 'f9e073a467a056ab';
+const name = prefix + '9a845bc4f8095c3e';
 const shell = ['./index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', event => {
