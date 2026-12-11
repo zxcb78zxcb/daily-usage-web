@@ -146,6 +146,9 @@ h3 { font-size: 1rem; line-height: 1.35; }
 .stock-card .row-actions { justify-content: start; margin-top: 11px; }
 .stock-card .quiet { padding-inline: 9px; }
 .stock-card h3 { font-size: 1.04rem; }
+.stock-heading { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.stock-heading h3 { overflow-wrap: anywhere; }
+.stock-heading button { flex: none; }
 .stock-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 8px; margin: 8px 0 0; background: var(--soft); border-radius: 8px; }
 .stock-metrics dt { font-size: .72rem; color: var(--muted); }
 .stock-metrics dd { margin: 2px 0 0; font-size: .85rem; font-weight: 650; overflow-wrap: anywhere; }
@@ -306,29 +309,30 @@ dialog::backdrop { background: #172b24a0; }
   const levels = [['full', '接近满'], ['three', '约四分之三'], ['half', '约一半'], ['quarter', '约四分之一'], ['low', '快用完']];
   const units = ['个', '袋', '包', '卷', '瓶', '盒', '罐', '份', '餐', '片', '粒', '根', '勺', 'g', 'kg', 'mL', 'L'];
   const currencies = [['JPY', '日元'], ['CNY', '人民币'], ['USD', '美元']];
+  const itemModes = [['cycle', '记开封和用完'], ['count', '每次记用量'], ['remaining', '直接记余量'], ['expense', '只记金额']];
   const seeds = [
-    ['laundry-pods', '洗衣珠', 'laundry', 'count', '颗', 1],
-    ['bag-medium', '中号垃圾袋', 'laundry', 'count', '个', 1],
-    ['bag-large', '大号垃圾袋', 'laundry', 'count', '个', 1],
-    ['scent', '留香珠', 'laundry', 'count', '份替换装', 1, true],
-    ['softener', '柔软剂', 'laundry', 'count', '份替换装', 1, true],
-    ['detergent', '洗衣粉', 'laundry', 'count', '瓶', null],
-    ['facewash', '洗面奶', 'care', 'remaining', '份替换装'],
-    ['moisturizer', '保湿剂', 'care', 'cycle', '瓶'],
-    ['bouillon', '鸡精', 'seasoning', 'cycle', '包'],
-    ['salt', '盐', 'seasoning', 'cycle', '包'],
-    ['soy', '酱油', 'seasoning', 'cycle', '瓶'],
-    ['chili', '辣酱', 'seasoning', 'cycle', '瓶'],
-    ['barbecue', '烧烤料', 'seasoning', 'cycle', '包'],
-    ['garlic', '蒜泥', 'seasoning', 'cycle', '罐'],
-    ['paste', '酱泥', 'seasoning', 'cycle', '罐'],
-    ['toilet-paper', '厕纸', 'paper', 'cycle', '卷'],
-    ['tissue', '抽纸', 'paper', 'cycle', '包'],
-    ['rice-white', '普通大米', 'consumables', 'count', 'kg'],
-    ['rice-brown', '糙米', 'consumables', 'count', 'kg'],
-    ['e-cigarette', '电子烟', 'consumables', 'expense', null]
-  ].map(([id, name, group, mode, unit, quick = null, whole = false]) =>
-    ({ id, name, group, mode, unit, quick, whole }));
+    ['laundry-pods', '洗衣珠', 'laundry', '颗', null, 1],
+    ['bag-medium', '中号垃圾袋', 'laundry', '个', 10, 1],
+    ['bag-large', '大号垃圾袋', 'laundry', '个', 10, 1],
+    ['scent', '留香珠', 'laundry', '份替换装', 1, 1],
+    ['softener', '柔软剂', 'laundry', '份替换装', 1, 1],
+    ['detergent', '洗衣粉', 'laundry', '瓶'],
+    ['facewash', '洗面奶', 'care', '份替换装'],
+    ['moisturizer', '保湿剂', 'care', '瓶'],
+    ['bouillon', '鸡精', 'seasoning', '包'],
+    ['salt', '盐', 'seasoning', '包'],
+    ['soy', '酱油', 'seasoning', '瓶'],
+    ['chili', '辣酱', 'seasoning', '瓶'],
+    ['barbecue', '烧烤料', 'seasoning', '包'],
+    ['garlic', '蒜泥', 'seasoning', '罐'],
+    ['paste', '酱泥', 'seasoning', '罐'],
+    ['toilet-paper', '厕纸', 'paper', '卷'],
+    ['tissue', '抽纸', 'paper', '包'],
+    ['rice-white', '普通大米', 'consumables', 'kg', null],
+    ['rice-brown', '糙米', 'consumables', 'kg', null],
+    ['e-cigarette', '电子烟', 'consumables', '支']
+  ].map(([id, name, group, unit, cycleQty = 1, quick = null]) =>
+    ({ id, name, group, mode: 'cycle', unit, cycleQty, quick }));
   const legacy = [
     { id: 'detergent-grams', name: '洗衣粉（旧克数记录）', group: 'laundry', mode: 'count', unit: 'g', historical: true },
     { id: 'facewash-legacy', name: '洗面奶（旧开封记录）', group: 'care', mode: 'cycle', unit: '支', historical: true },
@@ -338,7 +342,7 @@ dialog::backdrop { background: #172b24a0; }
   const builtIns = [...seeds, ...legacy];
   const allUnits = [...units, '颗', '支'];
   const lookup = (rows, key) => rows.find(([id]) => id === key)?.[1];
-  const empty = () => ({ schema, version: 5, items: [], entries: [] });
+  const empty = () => ({ schema, version: 6, items: [], entries: [] });
   const rounded = n => Math.round(n * 1e8) / 1e8;
   const amount = (n, limit = 1e9) => Number.isFinite(n) && n >= 0 && n <= limit;
   const positive = (n, limit) => amount(n, limit) && n >= 0.0000001;
@@ -376,9 +380,20 @@ dialog::backdrop { background: #172b24a0; }
   const max = (a, b) => a > b ? a : b;
   const ordered = data => data.entries.filter(e => !e.deleted).sort((a, b) =>
     a.date.localeCompare(b.date) || a.created - b.created || a.id.localeCompare(b.id));
-  const items = data => [...builtIns, ...data.items].filter(item => !item.deleted);
+  function items(data) {
+    const byId = new Map(data.items.map(item => [item.id, item]));
+    const result = builtIns.map(item => {
+      const updated = byId.get(item.id);
+      byId.delete(item.id);
+      return updated ?? item;
+    });
+    return [...result, ...byId.values()].filter(item => !item.deleted);
+  }
   const isFoodEntry = row => row.type === 'food' && row.category !== legacyRiceCategory[0];
   const isRice = item => item?.id === 'rice-white' || item?.id === 'rice-brown';
+  const tracksPurchase = item => isRice(item) || item.id === 'e-cigarette' || item.mode === 'expense';
+  const displayQuantity = (item, qty) => qty == null ? null : Number((qty * (item?.unitScale ?? 1)).toPrecision(15));
+  const storedQuantity = (item, qty) => qty == null ? null : Number((qty / (item.unitScale ?? 1)).toPrecision(15));
 
   function parseAmount(text) {
     const expression = String(text ?? '').normalize('NFKC').trim()
@@ -470,7 +485,7 @@ dialog::backdrop { background: #172b24a0; }
     const require = (condition, message) => {
       if (!condition) throw new Error(message);
     };
-    require(data?.schema === schema && [1, 2, 3, 4, 5].includes(data.version) && Array.isArray(data.items) && Array.isArray(data.entries), '文件格式不匹配。请选择本应用导出的 JSON。');
+    require(data?.schema === schema && [1, 2, 3, 4, 5, 6].includes(data.version) && Array.isArray(data.items) && Array.isArray(data.entries), '文件格式不匹配。请选择本应用导出的 JSON。');
     const identity = row => {
       require(row && typeof row.id === 'string' && validKeys.test(row.id) && Number.isSafeInteger(row.stamp) && row.stamp > 0, '文件里有无效的记录标识。');
       return { id: row.id, stamp: row.stamp, deleted: row.deleted === true };
@@ -481,8 +496,13 @@ dialog::backdrop { background: #172b24a0; }
     };
     const itemRows = unique(data.items.map(row => {
       const base = identity(row);
-      require(!builtIns.some(item => item.id === row.id) && typeof row.name === 'string' && row.name.trim() && row.name.length <= 40 && lookup(groups, row.group) && ['count', 'cycle'].includes(row.mode) && allUnits.includes(row.unit) && (row.quick == null || positive(row.quick)), '文件里有无效的日用品。');
-      return { ...base, name: row.name.trim(), group: row.group, mode: row.mode, unit: row.unit, quick: row.quick ?? null };
+      const mode = data.version < 6 ? 'cycle' : row.mode;
+      const cycleQty = data.version < 6 ? 1 : row.cycleQty ?? null;
+      const unitScale = row.unitScale ?? 1;
+      require(!legacy.some(item => item.id === row.id) && typeof row.name === 'string' && row.name.trim() && row.name.length <= 40
+        && lookup(groups, row.group) && lookup(itemModes, mode) && typeof row.unit === 'string' && row.unit.trim() && row.unit.length <= 16
+        && positive(unitScale, 1e12) && (row.quick == null || positive(row.quick)) && (cycleQty == null || positive(cycleQty, 1e12)), '文件里有无效的日用品。');
+      return { ...base, name: row.name.trim(), group: row.group, mode, unit: row.unit.trim(), unitScale, quick: row.quick ?? null, cycleQty };
     }), '日用品');
     const itemMap = new Map([...builtIns, ...itemRows].map(item => [item.id, item]));
     let sourceEntries = data.entries;
@@ -510,20 +530,21 @@ dialog::backdrop { background: #172b24a0; }
       const item = itemMap.get(row.itemId);
       require(item, '文件引用了缺失的日用品。');
       entry.itemId = row.itemId;
-      if (item.mode === 'expense') {
-        require(row.type === 'buy' && row.qty == null && entry.cost != null, '这项消耗品只记录支出金额。');
+      if (row.type === 'buy' && row.qty == null) {
+        require(entry.cost != null, '请填写实付金额或买入数量。');
         return { ...entry, qty: null };
       }
       if (['buy', 'use', 'stock'].includes(row.type)) {
-        const indivisible = item.mode === 'cycle' || item.whole;
         const limit = quantityLimit(item.id);
-        require((row.type === 'stock' ? amount(row.qty, limit) : positive(row.qty, limit)) && (!indivisible || Number.isInteger(row.qty)) && (row.type !== 'use' || item.mode === 'count'), '文件里有无效的日用品数量。');
+        require(row.type === 'stock' ? amount(row.qty, limit) : positive(row.qty, limit), '文件里有无效的日用品数量。');
+        if (row.type === 'stock') entry.countsUsage = data.version < 6 ? row.itemId === 'facewash' : row.countsUsage === true;
         return { ...entry, qty: row.qty };
       }
-      require(item.mode === 'cycle' && ['open', 'level', 'finish'].includes(row.type), '文件里有无效的日用品操作。');
+      require(['open', 'level', 'finish'].includes(row.type), '文件里有无效的日用品操作。');
       if (row.type === 'open') {
-        require(lookup(levels, row.level), '文件里有无效的剩余量。');
-        return { ...entry, fromStock: row.fromStock === true, knownStart: row.knownStart === true, level: row.level };
+        const qty = row.qty ?? 1;
+        require(lookup(levels, row.level) && positive(qty, quantityLimit(item.id)), '文件里有无效的开封量或剩余量。');
+        return { ...entry, qty, fromStock: row.fromStock === true, knownStart: row.knownStart === true, level: row.level };
       }
       require(typeof row.cycleId === 'string' && validKeys.test(row.cycleId), '文件里的开封记录引用无效。');
       if (row.type === 'level') {
@@ -557,7 +578,7 @@ dialog::backdrop { background: #172b24a0; }
     bucket.unknown = rounded(bucket.unknown + source.unknown);
   }
 
-  function replay(rows, mode) {
+  function replay(rows) {
     const batches = [];
     const usages = [];
     let stock = 0;
@@ -595,7 +616,7 @@ dialog::backdrop { background: #172b24a0; }
           if (e.qty < stock) {
             const qty = rounded(stock - e.qty);
             const cost = remove(qty);
-            if (mode === 'remaining') usages.push({ date: e.date, qty, cost });
+            if (e.countsUsage) usages.push({ date: e.date, qty, cost });
           }
           if (e.qty > stock) batches.push({ qty: rounded(e.qty - stock), currency: null, unitCost: null });
           stock = e.qty;
@@ -607,8 +628,8 @@ dialog::backdrop { background: #172b24a0; }
         case 'open':
           if (opened) break;
           opened = {
-            id: e.id, date: e.date, knownStart: e.knownStart, level: e.level,
-            cost: e.fromStock ? remove(1) : { known: {}, unknown: 1 }
+            id: e.id, date: e.date, qty: e.qty, knownStart: e.knownStart, level: e.level,
+            cost: e.fromStock ? remove(e.qty) : { known: {}, unknown: e.qty }
           };
           break;
         case 'level':
@@ -617,7 +638,7 @@ dialog::backdrop { background: #172b24a0; }
         case 'finish':
           if (opened?.id !== e.cycleId) break;
           usages.push({
-            date: e.date, qty: 1, cost: opened.cost,
+            date: e.date, qty: opened.qty, cost: opened.cost,
             days: opened.knownStart ? Math.max(1, daysBetween(opened.date, e.date)) : null
           });
           opened = null;
@@ -665,19 +686,22 @@ dialog::backdrop { background: #172b24a0; }
     const supplies = items(data).flatMap(item => {
       const own = suppliesById.get(item.id) ?? [];
       if (!own.length || (item.historical && own.at(-1).date < start)) return [];
-      const { usages } = replay(own, item.mode);
+      const { usages } = replay(own);
       const monthUsage = usages.filter(use => use.date >= start);
       const windowStart = max(own[0].date, moveDate(end, -89));
-      const countMode = item.mode !== 'cycle';
-      const sample = countMode ? usages.filter(use => use.date >= windowStart) : usages.filter(use => use.days != null);
-      const sampleDays = countMode ? daysBetween(windowStart, end) + 1 : sample.reduce((sum, use) => sum + use.days, 0);
+      const completeCycles = usages.filter(use => use.days != null);
+      const sampledCycles = item.mode === 'cycle' && completeCycles.length > 0;
+      const counted = usages.filter(use => use.date >= windowStart && (item.mode !== 'cycle' || use.days === undefined));
+      const sample = sampledCycles ? completeCycles : counted;
+      const sampleDays = sampledCycles ? sample.reduce((sum, use) => sum + use.days, 0)
+        : item.mode !== 'cycle' || sample.length ? daysBetween(windowStart, end) + 1 : 0;
       const sampleQty = sample.reduce((sum, use) => sum + use.qty, 0);
       const monthlyCost = money();
       const averageCost = money();
       const sampleCost = money();
       const purchaseCost = money();
       let purchasedQty = 0;
-      if (isRice(item) || item.mode === 'expense') {
+      if (tracksPurchase(item)) {
         for (const buy of own.filter(entry => entry.type === 'buy' && entry.date >= start)) {
           purchasedQty += buy.qty ?? 0;
           addCost(purchaseCost, buy.cost == null ? { known: {}, unknown: 1 } : { known: { [buy.currency]: buy.cost }, unknown: 0 });
@@ -695,7 +719,7 @@ dialog::backdrop { background: #172b24a0; }
       return [{
         item, monthlyQty, monthlyCost, purchaseCost, purchasedQty, averageQty: sampleDays > 0 ? sampleQty * factor : null,
         averageCost, daysPerUnit: sampleQty > 0 ? sampleDays / sampleQty : null,
-        sampleDays, samples: sample.length
+        sampleDays, samples: sample.length, sampledCycles
       }];
     });
     return { food, foodTotal, supplies };
@@ -703,7 +727,7 @@ dialog::backdrop { background: #172b24a0; }
 
   globalThis.Ledger = {
     categories, recordedCategories, legacyRiceCategory, legacySnackCategory, groups, levels, allUnits, currencies, lookup, empty, id, localDate, validDate, moveDate, moveMonth, daysBetween, calendarDates,
-    ordered, items, isFoodEntry, isRice, isGarbageBag, quantityLimit, parseAmount, supplyEvents, validate, merge, replay, report
+    ordered, items, itemModes, isFoodEntry, isRice, isGarbageBag, tracksPurchase, displayQuantity, storedQuantity, quantityLimit, parseAmount, supplyEvents, validate, merge, replay, report
   };
 })();
 
@@ -825,6 +849,8 @@ dialog::backdrop { background: #172b24a0; }
   const q = value => qtyFormat.format(value);
   const price = (value, code) => new Intl.NumberFormat('zh-CN', { style: 'currency', currency: code, currencyDisplay: 'code', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(value);
   const countText = (value, unit) => q(value) + ' ' + unit;
+  const itemQuantity = (item, value) => countText(L.displayQuantity(item, value), item?.unit ?? '');
+  const unitDays = (item, days) => q(days / (item.unitScale ?? 1)) + ' 天';
   const quantityText = bucket => Object.entries(bucket).map(([unit, value]) => {
     if (unit === 'g' && value >= 1000) return countText(value / 1000, 'kg');
     if (unit === 'mL' && value >= 1000) return countText(value / 1000, 'L');
@@ -938,12 +964,12 @@ dialog::backdrop { background: #172b24a0; }
 
   function stockFor(id, through = calendarDay) {
     const events = L.ordered(data).filter(row => row.date <= through).flatMap(L.supplyEvents);
-    return L.replay(events.filter(row => row.itemId === id), itemById(id)?.mode);
+    return L.replay(events.filter(row => row.itemId === id));
   }
 
-  function supplyLabel(type, item) {
-    if (type === 'buy' && item?.mode === 'expense') return '记金额';
-    if (type === 'stock' && item?.mode === 'remaining') return '更新余量';
+  function supplyLabel(type, item, entry) {
+    if (type === 'buy' && (entry ? entry.qty == null : item?.mode === 'expense')) return '记金额';
+    if (type === 'stock' && (entry ? entry.countsUsage : item?.mode === 'remaining')) return '更新余量';
     return L.lookup(supplyActions, type);
   }
 
@@ -962,9 +988,9 @@ dialog::backdrop { background: #172b24a0; }
     const isFood = entry.type === 'food';
     const group = L.lookup(L.recordedCategories, entry.category);
     const name = isFood ? entry.name || group : item?.name || '日用品';
-    const action = isFood ? L.lookup(foodFlows, entry.flow) : supplyLabel(entry.type, item);
+    const action = isFood ? L.lookup(foodFlows, entry.flow) : supplyLabel(entry.type, item, entry);
     const parts = [entry.date, isFood && entry.name ? group : null, action];
-    if (entry.qty != null) parts.push(countText(entry.qty, isFood ? entry.unit : item?.unit ?? ''));
+    if (entry.qty != null) parts.push(isFood ? countText(entry.qty, entry.unit) : itemQuantity(item, entry.qty));
     if (entry.type === 'buy' || (isFood && entry.flow !== 'eat')) parts.push(buyPriceText(entry));
     if (entry.level) parts.push(L.lookup(L.levels, entry.level));
     if (entry.note) parts.push(entry.note);
@@ -1079,38 +1105,41 @@ dialog::backdrop { background: #172b24a0; }
         return `<section class="inventory-group"><h2>${html(label)}</h2><div class="inventory-grid">${own.map(item => {
           const name = html(item.name);
           const summary = summaries.get(item.id);
+          const header = `<div class="stock-heading"><h3>${name}</h3>
+            <button class="quiet" type="button" data-edit-item="${item.id}" aria-label="编辑用品 ${name}">编辑</button></div>`;
           const action = (type, text, style = 'button') =>
             `<button class="${style}" type="button" data-supply="${type}" data-item="${item.id}" aria-label="${name} ${text}">${text}</button>`;
-          if (item.mode === 'expense') {
+          const state = stockFor(item.id);
+          if (item.mode === 'expense' && !state.opened) {
             const expense = summary ? moneyText(summary.purchaseCost, '部分金额未填') : '—';
-            return `<article class="panel stock-card"><h3>${name}</h3>
+            return `<article class="panel stock-card">${header}
               <dl class="stock-metrics"><div><dt>本月支出</dt><dd>${html(expense)}</dd></div></dl>
               <div class="row-actions">${action('buy', '记金额', 'button primary')}</div></article>`;
           }
-          const state = stockFor(item.id);
           const cycle = item.mode === 'cycle';
           const remaining = item.mode === 'remaining';
-          const stock = (cycle ? '未开封 ' : remaining ? '剩余 ' : '库存 ') + (state.tracked ? countText(state.stock, item.unit) : '未登记');
-          const opened = cycle && state.opened ? L.lookup(L.levels, state.opened.level) : '';
+          const stock = (state.opened ? '备用库存 ' : remaining ? '剩余 ' : '库存 ') + (state.tracked ? itemQuantity(item, state.stock) : '未登记');
+          const opened = state.opened ? L.lookup(L.levels, state.opened.level) : '';
           const elapsed = state.opened?.knownStart ? ' · 开封 ' + L.daysBetween(state.opened.date, calendarDay) + ' 天' : '';
-          const note = !cycle ? stock : stock + (opened ? ' · 已开封：' + opened + elapsed : ' · 无开封记录');
+          const note = state.opened ? stock + ' · 已开封 ' + itemQuantity(item, state.opened.qty) + '（' + opened + '）' + elapsed : stock;
           let use;
-          if (remaining) use = action('stock', '记余量', 'button primary');
-          else if (cycle) use = state.opened ? action('level', '更新余量') + action('finish', '用完', 'button primary') : action('open', '登记开封', 'button primary');
+          if (state.opened) use = action('level', '更新余量') + action('finish', '用完', 'button primary');
+          else if (remaining) use = action('stock', '记余量', 'button primary');
+          else if (cycle) use = action('open', '登记开封', 'button primary');
           else use = (item.quick ? quickButton(item) : '') + action('use', '记用量');
           const cutoff = L.moveDate(calendarDay, -29);
           const recent = state.usages.filter(row => row.date >= cutoff).reduce((sum, row) => sum + row.qty, 0);
-          const pace = summary?.daysPerUnit == null ? '待估算' : q(summary.daysPerUnit) + ' 天用 ' + countText(1, item.unit);
-          const purchase = L.isRice(item)
-            ? `<div><dt>当月买入重量</dt><dd>${summary?.purchasedQty ? html(countText(summary.purchasedQty, item.unit)) : '—'}</dd></div>
+          const pace = summary?.daysPerUnit == null ? '待估算' : unitDays(item, summary.daysPerUnit) + '用 ' + countText(1, item.unit);
+          const purchase = L.tracksPurchase(item)
+            ? `<div><dt>当月买入${L.isRice(item) ? '重量' : '数量'}</dt><dd>${summary?.purchasedQty ? html(itemQuantity(item, summary.purchasedQty)) : '—'}</dd></div>
                <div><dt>当月买入支出</dt><dd>${summary ? html(moneyText(summary.purchaseCost, '部分金额未填')) : '—'}</dd></div>` : '';
-          return `<article class="panel stock-card"><div><h3>${name}</h3><p${opened === '快用完' ? ' class="warn"' : ''}>${html(note)}</p></div>
+          return `<article class="panel stock-card">${header}<p${opened === '快用完' ? ' class="warn"' : ''}>${html(note)}</p>
             <dl class="stock-metrics">
-              <div><dt>近 30 天${cycle ? '用完' : '用量'}</dt><dd>${summary ? html(countText(recent, item.unit)) : '—'}</dd></div>
+              <div><dt>近 30 天用量</dt><dd>${summary ? html(itemQuantity(item, recent)) : '—'}</dd></div>
               <div><dt>平均速度</dt><dd>${html(pace)}</dd></div>
               ${purchase}
             </dl>
-            <div class="row-actions">${use}${action('buy', '买入')}${remaining ? '' : action('stock', '盘点', 'quiet')}</div></article>`;
+            <div class="row-actions">${use}${action('buy', item.mode === 'expense' ? '记金额' : '买入')}${remaining || item.mode === 'expense' ? '' : action('stock', '盘点', 'quiet')}</div></article>`;
         }).join('')}</div></section>`;
       }).join('')}
       ${dayRecords('当天日用品记录', entriesOnDay('supplies'))}`;
@@ -1205,18 +1234,17 @@ dialog::backdrop { background: #172b24a0; }
             return `<article class="stat-card"><h3>${html(row.item.name)}</h3>
               <dl><div><dt>本月支出</dt><dd>${html(moneyText(row.purchaseCost, '部分金额未填'))}</dd></div></dl></article>`;
           }
-          const sample = row.item.mode === 'cycle'
-            ? row.samples ? '按 ' + row.samples + ' 次完整开封周期' : '等记完一次完整开封周期后估算'
-            : '按近 ' + row.sampleDays + ' 天的记录';
+          const sample = row.sampledCycles ? '按 ' + row.samples + ' 次完整开封周期'
+            : row.sampleDays ? '按近 ' + row.sampleDays + ' 天的记录' : '等记完一次完整开封周期后估算';
           const unknown = '有部分用量未计价';
           return `<article class="stat-card"><h3>${html(row.item.name)}</h3>
-            <dl><div><dt>${row.item.mode === 'cycle' ? '本月用完' : '本月用量'}</dt><dd>${html(countText(row.monthlyQty, row.item.unit))}</dd></div>
-              <div><dt>月均用量</dt><dd>${row.averageQty == null ? '—' : html(countText(row.averageQty, row.item.unit))}</dd></div>
-              ${L.isRice(row.item) ? `<div><dt>本月买入重量</dt><dd>${row.purchasedQty ? html(countText(row.purchasedQty, 'kg')) : '—'}</dd></div>
+            <dl><div><dt>本月用量</dt><dd>${html(itemQuantity(row.item, row.monthlyQty))}</dd></div>
+              <div><dt>月均用量</dt><dd>${row.averageQty == null ? '—' : html(itemQuantity(row.item, row.averageQty))}</dd></div>
+              ${L.tracksPurchase(row.item) ? `<div><dt>本月买入${L.isRice(row.item) ? '重量' : '数量'}</dt><dd>${row.purchasedQty ? html(itemQuantity(row.item, row.purchasedQty)) : '—'}</dd></div>
                 <div><dt>本月买入支出</dt><dd>${html(moneyText(row.purchaseCost, '部分金额未填'))}</dd></div>` : ''}
               <div><dt>本月消耗金额</dt><dd>${html(moneyText(row.monthlyCost, unknown))}</dd></div>
               <div><dt>月均消耗金额</dt><dd>${html(moneyText(row.averageCost, unknown))}</dd></div>
-              <div><dt>每 ${html(row.item.unit)} 平均可用</dt><dd>${row.daysPerUnit == null ? '—' : q(row.daysPerUnit) + ' 天'}</dd></div></dl>
+              <div><dt>每 ${html(row.item.unit)} 平均可用</dt><dd>${row.daysPerUnit == null ? '—' : html(unitDays(row.item, row.daysPerUnit))}</dd></div></dl>
             <p class="stat-foot">${html(sample)}</p></article>`;
         }).join('') + '</div>' : '<p class="empty">开始记录日用品后，这里会显示当月用量和平均值。</p>'}
       </section>
@@ -1622,48 +1650,60 @@ dialog::backdrop { background: #172b24a0; }
 
   function editSupply(kind, item, entry) {
     const expense = item.mode === 'expense';
-    const state = expense ? null : stockFor(item.id, entry?.date ?? calendarDay);
-    const remaining = item.mode === 'remaining';
+    const state = stockFor(item.id, entry?.date ?? calendarDay);
+    const remaining = entry ? entry.countsUsage : item.mode === 'remaining';
     const rice = L.isRice(item);
     const bag = L.isGarbageBag(item.id);
-    const requiredNumber = { required: true, integer: item.mode === 'cycle' || item.whole, zero: kind === 'stock', max: L.quantityLimit(item.id) };
+    const costOnly = expense && entry?.qty == null;
+    const optionalBuyQty = item.id === 'e-cigarette' || (entry && entry.qty == null);
+    const costRequired = rice || expense || optionalBuyQty;
+    const requiredNumber = { required: true, zero: kind === 'stock', max: L.displayQuantity(item, L.quantityLimit(item.id)) };
+    const existingQty = L.displayQuantity(item, entry?.qty);
     let body = '';
     let description = '';
     if (kind === 'buy') {
-      if (!expense) body += numericField('买入总量（' + item.unit + '）', 'qty', entry?.qty, requiredNumber);
-      const costRequired = rice || expense;
+      if (!costOnly) body += numericField('买入总量（' + item.unit + '）' + (optionalBuyQty ? '（选填）' : ''), 'qty', existingQty,
+        { ...requiredNumber, required: !optionalBuyQty });
       body += '<div class="form-row">' + amountField(costRequired ? '实付金额' : '实付金额（选填）', entry?.cost, { required: costRequired }) +
         selectField('货币', 'currency', L.currencies, entry?.currency ?? currency) + '</div>' + amountTools();
-      if (!expense) description = bag ? '买了几个就填几个。例如两包各 10 个，数量填 20。' : '金额填这次买入的总额。';
+      if (!costOnly) description = bag && item.unit === '个' ? '两包各 10 个，数量就填 20。' : '金额填这次买入的总额。';
     }
     if (kind === 'use') {
       const previous = L.ordered(data).reverse().find(row => row.itemId === item.id && row.type === 'use' && row.date <= calendarDay);
-      body += numericField('本次用量（' + item.unit + '）', 'qty', entry?.qty ?? previous?.qty ?? item.quick, requiredNumber);
-      if (rice) description = '按 kg 填。例如用了 100 克，就填 0.1。';
+      body += numericField('本次用量（' + item.unit + '）', 'qty', existingQty ?? L.displayQuantity(item, previous?.qty) ?? item.quick, requiredNumber);
+      if (rice && item.unit === 'kg') description = '用了 100 克就填 0.1。';
     }
     if (kind === 'stock') {
-      const label = remaining ? '当前余量' : item.mode === 'cycle' ? '未开封库存' : '实际库存';
-      body += numericField(label + '（' + item.unit + '）', 'qty', entry?.qty ?? (state.tracked ? state.stock : null), requiredNumber);
+      const label = remaining ? '当前余量' : state.opened ? '备用库存' : '实际库存';
+      body += numericField(label + '（' + item.unit + '）', 'qty', existingQty ?? (state.tracked ? L.displayQuantity(item, state.stock) : null), requiredNumber);
       description = remaining
-        ? '填手头所有替换装的余量。一份未开封加半份正在用，就填 1.5。余量减少的部分会计入用量。'
-        : '把当前库存校正到这个数，盘点量不会计入消耗。';
+        ? '余量减少的部分会计入用量。'
+        : '填手头的库存数量。已有开封记录时，只填备用库存。';
     }
     if (kind === 'open') {
+      const openingQty = existingQty ?? item.cycleQty;
       body += `
-        <label class="check"><input name="from-stock" type="checkbox"${(entry?.fromStock ?? state.stock >= 1) ? ' checked' : ''}>从已登记的未开封库存扣 1 ${html(item.unit)}</label>
-        <label class="check"><input name="known-start" type="checkbox"${(entry?.knownStart ?? state.stock >= 1) ? ' checked' : ''}>知道开封日期，可用于估算使用周期</label>
+        ${numericField('这次开封量（' + item.unit + '）', 'qty', openingQty, requiredNumber)}
+        <label class="check"><input name="from-stock" type="checkbox"${(entry?.fromStock ?? (state.stock > 0 && state.stock >= (L.storedQuantity(item, openingQty) ?? 0))) ? ' checked' : ''}>从已登记的库存扣除开封量</label>
+        <label class="check"><input name="known-start" type="checkbox"${(entry?.knownStart ?? true) ? ' checked' : ''}>知道开封日期，可用于估算使用周期</label>
         ${selectField('大致剩余量', 'level', L.levels, entry?.level ?? 'full')}`;
-      description = '已经开封一阵也可以登记。记不清哪天开的，就取消勾选「知道开封日期」。';
+      description = '填这包或这瓶的总量。记不清开封日期时，可以取消对应勾选。';
     }
     if (kind === 'level') body += selectField('大致剩余量', 'level', L.levels, entry?.level ?? state.opened?.level);
-    if (kind === 'finish') description = '这次会计入用完 1 ' + item.unit + '。有开封日期时，也会更新平均使用周期。';
+    if (kind === 'finish') {
+      const opened = entry ? data.entries.find(row => row.id === entry.cycleId && !row.deleted) : state.opened;
+      if (opened) description = '这次会计入用完 ' + itemQuantity(item, opened.qty) + '。';
+    }
     body += dateField('日期', entry?.date) + noteField(entry?.note);
-    showEditor((entry ? '编辑' : '') + supplyLabel(kind, item) + ' · ' + item.name, description, body, fields => {
+    showEditor((entry ? '编辑' : '') + supplyLabel(kind, item, entry) + ' · ' + item.name, description, body, fields => {
+      const currentItem = itemById(item.id);
+      if (currentItem?.stamp !== item.stamp) throw new Error('用品设置已经更新，请关闭后重新打开。');
       const row = { type: kind, itemId: item.id, date: fields.get('date'), note: fields.get('note').trim() };
-      if (['buy', 'use', 'stock'].includes(kind)) row.qty = expense ? null : Number(fields.get('qty'));
+      if (['buy', 'use', 'stock', 'open'].includes(kind)) row.qty = L.storedQuantity(item, optionalNumber(fields, 'qty'));
+      if (kind === 'stock') row.countsUsage = remaining;
       if (kind === 'buy') {
         row.cost = L.parseAmount(fields.get('cost'));
-        if ((rice || expense) && row.cost == null) throw new Error('请填实付金额。');
+        if (costRequired && row.cost == null) throw new Error('请填实付金额。');
         row.currency = fields.get('currency');
       }
       if (['open', 'level'].includes(kind)) row.level = fields.get('level');
@@ -1686,36 +1726,79 @@ dialog::backdrop { background: #172b24a0; }
     }, entry);
   }
 
-  function addItem() {
-    const form = showEditor('添加日用品', '', `
-      <label class="field">名称<input name="name" maxlength="40" required></label>
-      ${selectField('分类', 'group', L.groups, 'other')}
-      ${selectField('记录方式', 'mode', [['count', '每次记用量'], ['cycle', '记开封和用完']], 'count')}
-      ${selectField('单位', 'unit', unitOptions, '个')}
-      <div id="quick-qty">${numericField('快捷按钮用量（选填）', 'quick', '')}</div>`, fields => {
+  const metricUnits = {
+    g: ['mass', 1], 克: ['mass', 1], kg: ['mass', 1000], 千克: ['mass', 1000], 公斤: ['mass', 1000],
+    mL: ['volume', 1], 毫升: ['volume', 1], L: ['volume', 1000], 升: ['volume', 1000]
+  };
+  function unitFactor(from, to) {
+    if (from === to) return 1;
+    const oldUnit = Object.hasOwn(metricUnits, from) ? metricUnits[from] : null;
+    const newUnit = Object.hasOwn(metricUnits, to) ? metricUnits[to] : null;
+    return oldUnit && newUnit && oldUnit[0] === newUnit[0] ? oldUnit[1] / newUnit[1] : null;
+  }
+
+  function editItem(item) {
+    const unit = item?.unit ?? '个';
+    const cycleQty = item ? item.cycleQty : 1;
+    const hasQuantityHistory = item && L.ordered(data).some(row =>
+      L.supplyEvents(row).some(event => event.itemId === item.id && event.qty != null));
+    const form = showEditor(item ? '编辑用品' : '添加日用品', '', `
+      <label class="field">名称<input name="name" maxlength="40" value="${html(item?.name)}" required></label>
+      ${selectField('分类', 'group', L.groups, item?.group ?? 'other')}
+      ${selectField('记录方式', 'mode', L.itemModes, item?.mode ?? 'cycle')}
+      <label class="field">单位<input name="unit" maxlength="16" list="item-units" value="${html(unit)}" required></label>
+      <datalist id="item-units">${[...L.allUnits, '份替换装'].map(value => '<option value="' + html(value) + '">').join('')}</datalist>
+      <div id="unit-conversion" hidden>
+        ${numericField('1 ' + unit + ' 等于几个新单位', 'conversion', null, { max: 1e12 })}
+        <p class="hint">用这个比例换算已有库存和用量。只改单位写法时，填 1。</p>
+      </div>
+      <div id="cycle-qty">${numericField('每次开封量（选填）', 'cycle-qty', cycleQty, { max: 1e12 })}
+        <p class="hint">也可以每次登记开封时再填实际数量。</p></div>
+      <div id="quick-qty">${numericField('快捷按钮用量（选填）', 'quick', item?.quick)}</div>`, fields => {
+      if (item && itemById(item.id)?.stamp !== item.stamp) throw new Error('用品设置已经更新，请重新打开后编辑。');
       const name = fields.get('name').trim();
+      const nextUnit = fields.get('unit').trim();
       if (!name) throw new Error('请输入用品名称。');
-      if (L.items(data).some(item => item.name === name)) throw new Error('已经有这个日用品了。');
+      if (!nextUnit) throw new Error('请输入计量单位。');
+      if (L.items(data).some(row => row.name === name && row.id !== item?.id)) throw new Error('已经有这个日用品了。');
+      const factor = unitFactor(unit, nextUnit) ?? (hasQuantityHistory ? optionalNumber(fields, 'conversion') : 1);
+      if (factor == null || factor <= 0) throw new Error('请输入有效的单位换算比例。');
+      const mode = fields.get('mode');
+      const packageSize = mode === 'cycle' ? optionalNumber(fields, 'cycle-qty') : cycleQty;
+      const quick = mode === 'count' ? optionalNumber(fields, 'quick') : item?.quick ?? null;
       put({
-        id: L.id(), stamp: clock(), deleted: false, name, group: fields.get('group'),
-        mode: fields.get('mode'), unit: fields.get('unit'),
-        quick: fields.get('mode') === 'count' ? optionalNumber(fields, 'quick') : null
+        id: item?.id ?? L.id(), stamp: clock(), deleted: false, name, group: fields.get('group'),
+        mode, unit: nextUnit, unitScale: (item?.unitScale ?? 1) * factor,
+        cycleQty: cycleQty != null && packageSize === cycleQty ? cycleQty * factor : packageSize,
+        quick: item?.quick != null && item.quick === quick ? quick * factor : quick
       }, 'items');
     });
-    form.elements.mode.addEventListener('change', () => {
-      $('#quick-qty').hidden = form.elements.mode.value === 'cycle';
-    });
+    const updateFields = () => {
+      const mode = form.elements.mode.value;
+      const qty = form.elements.unit.value.trim();
+      const needsConversion = Boolean(hasQuantityHistory && qty && unitFactor(unit, qty) === null);
+      $('#cycle-qty').hidden = mode !== 'cycle';
+      $('#quick-qty').hidden = mode !== 'count';
+      form.elements['cycle-qty'].disabled = mode !== 'cycle';
+      form.elements.quick.disabled = mode !== 'count';
+      $('#unit-conversion').hidden = !needsConversion;
+      form.elements.conversion.required = needsConversion;
+      form.elements.conversion.disabled = !needsConversion;
+    };
+    form.elements.mode.addEventListener('change', updateFields);
+    form.elements.unit.addEventListener('input', updateFields);
+    updateFields();
   }
 
   function quickButton(item) {
-    const label = L.isGarbageBag(item.id) || item.whole ? countText(item.quick, item.whole ? '份' : item.unit) : q(item.quick);
+    const label = countText(item.quick, item.unit === '份替换装' ? '份' : item.unit);
     return `<button type="button" class="inline-button" data-quick="${item.id}" aria-label="${html(item.name)} 用掉 ${item.quick} ${html(item.unit)}">+${html(label)}</button>`;
   }
 
   function quickUse(id) {
     const item = itemById(id);
     if (!item?.quick) return;
-    const row = makeEntry({ type: 'use', itemId: id, qty: item.quick });
+    const row = makeEntry({ type: 'use', itemId: id, qty: L.storedQuantity(item, item.quick) });
     put(row);
     render();
     main.querySelector('[data-quick="' + id + '"]')?.focus({ preventScroll: true });
@@ -1827,7 +1910,8 @@ dialog::backdrop { background: #172b24a0; }
     if ('calendarToday' in action) selectDay(dateNow(), '[data-calendar-today]');
     if (action.quick) quickUse(action.quick);
     if (action.supply) editSupply(action.supply, itemById(action.item));
-    if ('addItem' in action) addItem();
+    if ('addItem' in action) editItem();
+    if (action.editItem) editItem(itemById(action.editItem));
     if ('historyMore' in action) {
       historyCount += 30;
       render();
