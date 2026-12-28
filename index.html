@@ -72,8 +72,6 @@ h3 { font-size: 1rem; line-height: 1.35; }
 .connection[data-state="error"] .dot { background: #ad532e; }
 .nav-icon { height: 13px; width: 14px; display: inline-block; position: relative; }
 .nav-icon::before, .nav-icon::after { content: ""; position: absolute; }
-.nav-today { border: 1.5px solid currentColor; border-radius: 3px; }
-.nav-today::before { inset: 4px 3px auto; height: 1px; background: currentColor; box-shadow: 0 3px currentColor; }
 .nav-stock { border: 1.5px solid currentColor; border-radius: 2px; height: 11px; }
 .nav-stock::before { inset: 2px -1px auto; height: 1.5px; background: currentColor; }
 .nav-report { border-bottom: 1.5px solid currentColor; }
@@ -95,24 +93,13 @@ h3 { font-size: 1rem; line-height: 1.35; }
 .quiet { background: transparent; color: var(--accent); border-color: transparent; padding-inline: 7px; }
 .quiet.danger { color: var(--warn); }
 .button:hover, .inline-button:hover, .quiet:hover { filter: brightness(.96); }
-.food-categories, .settings-grid, .inventory-grid {
+.settings-grid, .inventory-grid {
   display: grid; gap: 17px; grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.food-categories { align-items: start; }
 .panel { border: 1px solid var(--border); border-radius: var(--radius); padding: 21px; background: var(--surface); min-width: 0; }
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 11px; }
 .section-head p { font-size: .81rem; color: var(--muted); margin-top: 4px; }
 .section-link { flex: none; }
-.food-total-bar { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 13px; background: var(--dark); color: white; }
-.food-total-bar h2 { font-size: 1rem; flex: none; }
-.food-total-bar strong { font-size: 1.34rem; color: var(--lime); text-align: right; overflow-wrap: anywhere; }
-.food-ledger .section-head { margin-bottom: 9px; }
-.food-subtotal { font-size: .96rem; color: var(--accent); text-align: right; overflow-wrap: anywhere; }
-.food-line + .food-line { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
-.food-primary, .food-secondary { display: grid; gap: 9px; align-items: end; }
-.food-primary { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) 38px; }
-.food-secondary { grid-template-columns: minmax(0, 1fr) minmax(0, .7fr) minmax(0, 1.2fr); }
-.food-primary input[name="cost"] { text-align: right; }
 .amount-calculator { display: grid; gap: 4px; padding: 6px; margin-top: 4px; border-radius: 9px; background: var(--soft); }
 .amount-operators { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .amount-operators button {
@@ -121,13 +108,6 @@ h3 { font-size: 1rem; line-height: 1.35; }
 }
 .amount-operators button:last-child { background: var(--accent); color: white; border-color: var(--accent); }
 .amount-result { overflow-wrap: anywhere; min-height: 20px; font-size: .78rem; padding-inline: 3px; }
-.food-ledger details { font-size: .82rem; color: var(--muted); margin-top: 3px; }
-.food-ledger summary { cursor: pointer; min-height: 33px; align-content: center; color: var(--accent); }
-.food-ledger details .form-row { margin-top: 6px; }
-.food-remove { width: 38px; padding: 0; font-size: 1.3rem; font-weight: 500; color: var(--muted); }
-.food-remove:hover { color: var(--warn); }
-.food-add { display: flex; width: 100%; background: var(--soft); border: 1px dashed #9dab9a; color: var(--accent); margin-top: 5px; }
-.food-line-error { margin-top: 4px; }
 .rows { list-style: none; margin: 0; padding: 0; }
 .row {
   display: flex; gap: 10px; align-items: center; justify-content: space-between;
@@ -238,10 +218,8 @@ dialog::backdrop { background: #172b24a0; }
     justify-content: space-around; border-top: 1px solid var(--border); gap: 4px;
   }
   .navigation button { flex: 1; display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 51px; padding: 4px 5px; font-size: .76rem; }
-  .food-categories, .settings-grid { grid-template-columns: 1fr; gap: 11px; }
+  .settings-grid { grid-template-columns: 1fr; gap: 11px; }
   .day-records { margin-block: 12px; }
-  .food-total-bar { margin-bottom: 10px; }
-  .food-primary { gap: 6px; }
   .stock-metrics { grid-template-columns: 1fr; gap: 4px; }
   .supply-stats { grid-template-columns: 1fr; }
   .date-control { padding: 8px 10px 10px; margin-bottom: 12px; border-radius: 17px; }
@@ -268,12 +246,11 @@ dialog::backdrop { background: #172b24a0; }
 <body>
   <header class="site-header">
     <div class="shell header-inner">
-      <button class="brand" type="button" data-view="today">
+      <button class="brand" type="button" data-view="stock">
         <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
         <span>日常用量账本</span>
       </button>
       <nav class="navigation" aria-label="账本导航">
-        <button type="button" data-view="today"><span class="nav-icon nav-today" aria-hidden="true"></span>吃饭</button>
         <button type="button" data-view="stock"><span class="nav-icon nav-stock" aria-hidden="true"></span>日用品</button>
         <button type="button" data-view="report"><span class="nav-icon nav-report" aria-hidden="true"></span>月报</button>
         <button type="button" data-view="settings"><span class="nav-icon nav-settings" aria-hidden="true"></span>设置</button>
@@ -648,38 +625,15 @@ dialog::backdrop { background: #172b24a0; }
     return { stock, tracked, opened, usages };
   }
 
-  function quantity(bucket, qty, unit) {
-    if (qty == null) return;
-    const base = unit === 'kg' ? 'g' : unit === 'L' ? 'mL' : unit;
-    const normalized = base === unit ? qty : qty * 1000;
-    bucket[base] = rounded((bucket[base] ?? 0) + normalized);
-  }
-
   function report(data, month, today = localDate()) {
     const start = month + '-01';
     const end = min(moveDate(moveMonth(month, 1) + '-01', -1), today);
     const rows = ordered(data).filter(e => e.date <= end);
-    const food = foodCategories.map(([id, label]) => ({ id, label, spent: money(), bought: {}, eaten: {}, uses: 0 }));
-    const foodTotal = money();
-    const foodMap = new Map(food.map(row => [row.id, row]));
     const suppliesById = new Map();
     for (const e of rows) {
-      if (isFoodEntry(e)) {
-        if (e.date < start) continue;
-        const row = foodMap.get(e.category);
-        row.uses += 1;
-        if (e.flow !== 'eat') {
-          quantity(row.bought, e.qty, e.unit);
-          const cost = e.cost == null ? { known: {}, unknown: 1 } : { known: { [e.currency]: e.cost }, unknown: 0 };
-          addCost(row.spent, cost);
-          addCost(foodTotal, cost);
-        }
-        if (e.flow !== 'buy') quantity(row.eaten, e.qty, e.unit);
-      } else {
-        for (const event of supplyEvents(e)) {
-          if (!suppliesById.has(event.itemId)) suppliesById.set(event.itemId, []);
-          suppliesById.get(event.itemId).push(event);
-        }
+      for (const event of supplyEvents(e)) {
+        if (!suppliesById.has(event.itemId)) suppliesById.set(event.itemId, []);
+        suppliesById.get(event.itemId).push(event);
       }
     }
 
@@ -722,7 +676,7 @@ dialog::backdrop { background: #172b24a0; }
         sampleDays, samples: sample.length, sampledCycles
       }];
     });
-    return { food, foodTotal, supplies };
+    return { supplies };
   }
 
   globalThis.Ledger = {
@@ -843,7 +797,7 @@ dialog::backdrop { background: #172b24a0; }
   const todayMonth = () => dateNow().slice(0, 7);
   const qtyFormat = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 3 });
   const weekdayFormat = new Intl.DateTimeFormat('zh-CN', { weekday: 'short' });
-  const foodFlows = [['buy', '买入'], ['eat', '吃掉'], ['both', '买入并吃掉']];
+  const riceFlows = [['buy', '买入'], ['eat', '消耗'], ['both', '买入并消耗']];
   const supplyActions = [['buy', '买入'], ['use', '消耗'], ['stock', '盘点'], ['open', '开封'], ['level', '更新余量'], ['finish', '用完']];
   const html = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
   const q = value => qtyFormat.format(value);
@@ -851,11 +805,6 @@ dialog::backdrop { background: #172b24a0; }
   const countText = (value, unit) => q(value) + ' ' + unit;
   const itemQuantity = (item, value) => countText(L.displayQuantity(item, value), item?.unit ?? '');
   const unitDays = (item, days) => q(days / (item.unitScale ?? 1)) + ' 天';
-  const quantityText = bucket => Object.entries(bucket).map(([unit, value]) => {
-    if (unit === 'g' && value >= 1000) return countText(value / 1000, 'kg');
-    if (unit === 'mL' && value >= 1000) return countText(value / 1000, 'L');
-    return countText(value, unit);
-  }).join(' · ') || '—';
   const options = (values, selected) => values.map(([value, label]) => '<option value="' + html(value) + '"' + (value === selected ? ' selected' : '') + '>' + html(label) + '</option>').join('');
   const itemById = id => L.items(data).find(item => item.id === id);
 
@@ -902,15 +851,12 @@ dialog::backdrop { background: #172b24a0; }
   if (!L.lookup(L.currencies, currency)) currency = 'JPY';
   let config = { repo: readSetting(keys.repo), token: readSetting(keys.token) || readSetting(keys.token, true) };
   let rememberToken = Boolean(readSetting(keys.token));
-  let view = 'today';
+  let view = 'stock';
   let observedToday = dateNow();
   let calendarDay = observedToday;
   let pickerMonth = null;
-  const foodDrafts = new Map();
-  const foodTimers = new Map();
   let historyAllDates = false;
   let historyCount = 30;
-  let historyFilter = 'all';
   let toastTimer;
   let syncTimer;
   let syncing = false;
@@ -985,22 +931,22 @@ dialog::backdrop { background: #172b24a0; }
 
   function entryRow(entry) {
     const item = itemById(entry.itemId);
-    const isFood = entry.type === 'food';
-    const group = L.lookup(L.recordedCategories, entry.category);
-    const name = isFood ? entry.name || group : item?.name || '日用品';
-    const action = isFood ? L.lookup(foodFlows, entry.flow) : supplyLabel(entry.type, item, entry);
-    const parts = [entry.date, isFood && entry.name ? group : null, action];
-    if (entry.qty != null) parts.push(isFood ? countText(entry.qty, entry.unit) : itemQuantity(item, entry.qty));
-    if (entry.type === 'buy' || (isFood && entry.flow !== 'eat')) parts.push(buyPriceText(entry));
+    const legacyRice = entry.type === 'food';
+    const group = L.legacyRiceCategory[1];
+    const name = legacyRice ? entry.name || group : item?.name || '日用品';
+    const action = legacyRice ? L.lookup(riceFlows, entry.flow) : supplyLabel(entry.type, item, entry);
+    const parts = [entry.date, legacyRice && entry.name ? group : null, action];
+    if (entry.qty != null) parts.push(legacyRice ? countText(entry.qty, entry.unit) : itemQuantity(item, entry.qty));
+    if (entry.type === 'buy' || (legacyRice && entry.flow !== 'eat')) parts.push(buyPriceText(entry));
     if (entry.level) parts.push(L.lookup(L.levels, entry.level));
     if (entry.note) parts.push(entry.note);
     return `<li class="row"><div><h3>${html(name)}</h3><p>${html(parts.filter(Boolean).join(' · '))}</p></div>
       <button type="button" class="quiet" data-edit="${entry.id}" aria-label="编辑 ${html(name)}">编辑</button></li>`;
   }
 
-  function entriesOnDay(kind = 'all') {
+  function entriesOnDay() {
     return L.ordered(data).reverse().filter(entry =>
-      entry.date === calendarDay && (kind === 'all' || (kind === 'food' ? L.isFoodEntry(entry) : !L.isFoodEntry(entry))));
+      entry.date === calendarDay && !L.isFoodEntry(entry));
   }
 
   function dayRecords(title, entries, action = '') {
@@ -1009,89 +955,6 @@ dialog::backdrop { background: #172b24a0; }
       ${entries.length ? '<ul class="rows">' + entries.map(entryRow).join('') + '</ul>'
         : '<p class="empty">这一天没有记录。</p>'}
     </section>`;
-  }
-
-  const isMeal = category => category === 'canteen' || category === 'dining';
-
-  function foodDefaults(category) {
-    return {
-      category, flow: isMeal(category) ? 'both' : 'buy', qty: '',
-      unit: L.categories.find(row => row[0] === category)?.[2] ?? '份',
-      cost: '', currency, name: '', note: ''
-    };
-  }
-
-  function foodTotal(entries) {
-    const cost = { known: {}, unknown: 0 };
-    for (const row of entries) {
-      if (row.flow === 'eat') continue;
-      if (row.cost == null) cost.unknown += 1;
-      else cost.known[row.currency] = (cost.known[row.currency] ?? 0) + row.cost;
-    }
-    return Object.keys(cost.known).length || cost.unknown ? moneyText(cost, '部分未填') : price(0, currency);
-  }
-
-  const newFoodLine = category => ({ ...foodDefaults(category), id: L.id(), date: calendarDay });
-
-  function foodLine(record) {
-    const initial = foodDefaults(record.category);
-    const amountCurrency = record.currency ?? initial.currency;
-    const quantity = record.qty == null || record.qty === '' ? '' : countText(Number(record.qty), record.unit ?? initial.unit);
-    return `<form class="food-line" data-food-row="${record.id}" data-category="${record.category}" data-date="${record.date}" data-stamp="${record.stamp ?? ''}">
-      <div class="food-primary">
-        <label class="field">小分类（选填）
-          <input name="name" list="food-names-${record.category}" maxlength="60" placeholder="可留空" value="${html(record.name)}">
-        </label>
-        ${amountField('金额（' + L.lookup(L.currencies, amountCurrency) + '）', record.cost, { disabled: record.flow === 'eat' })}
-        <button type="button" class="quiet food-remove" data-food-remove aria-label="删除这行">×</button>
-      </div>
-      ${amountTools()}
-      <details id="food-detail-${record.id}"${record.details ? ' open' : ''}>
-        <summary>${quantity ? '数量 ' + html(quantity) : '数量等（选填）'}</summary>
-        <div class="food-secondary">
-          ${numericField('数量', 'qty', record.qty)}
-          ${selectField('单位', 'unit', unitOptions, record.unit ?? initial.unit)}
-          ${selectField('记法', 'flow', foodFlows, record.flow)}
-        </div>
-        <div class="form-row">
-          ${selectField('货币', 'currency', L.currencies, amountCurrency)}
-          ${noteField(record.note)}
-        </div>
-      </details>
-      <p class="form-error food-line-error" role="alert" hidden></p>
-    </form>`;
-  }
-
-  function home() {
-    const entries = entriesOnDay('food').reverse();
-    const priorSnacks = entries.filter(row => row.category === L.legacySnackCategory[0]);
-    const visibleDrafts = [...foodDrafts.values()].filter(row => row.date === calendarDay);
-    const names = new Map();
-    for (const entry of L.ordered(data).reverse()) {
-      if (!L.isFoodEntry(entry) || !entry.name) continue;
-      if (!names.has(entry.category)) names.set(entry.category, new Set());
-      names.get(entry.category).add(entry.name);
-    }
-    return `<div class="page-heading food-heading"><div><h1 class="page-title">吃饭账本</h1>
-      <p id="food-status" role="status">填写后自动保存</p></div>
-      <button type="button" class="quiet" data-view="history" data-history-food>历史记录 →</button></div>
-      <section class="panel food-total-bar"><h2>当天吃饭合计</h2><strong id="food-total" class="num">${html(foodTotal(entries))}</strong></section>
-      <div class="food-categories">
-        ${L.categories.map(([category, label]) => {
-          const saved = entries.filter(row => row.category === category);
-          const drafts = visibleDrafts.filter(row => row.category === category && !saved.some(entry => entry.id === row.id));
-          const rows = [...saved.map(row => foodDrafts.get(row.id) ?? row), ...drafts];
-          if (!rows.length) rows.push(newFoodLine(category));
-          const suggestions = [...(names.get(category) ?? [])].slice(0, 25);
-          return `<section class="panel food-ledger" data-food-category="${category}" aria-labelledby="food-category-${category}">
-            <div class="section-head"><h2 id="food-category-${category}">${html(label)}</h2><strong class="food-subtotal num">${html(foodTotal(saved))}</strong></div>
-            <datalist id="food-names-${category}">${suggestions.map(name => '<option value="' + html(name) + '">').join('')}</datalist>
-            <div class="food-category-rows">${rows.map(foodLine).join('')}</div>
-            <button type="button" class="button food-add" data-food-add="${category}">＋ 添加一行</button>
-          </section>`;
-        }).join('')}
-      </div>
-      ${priorSnacks.length ? dayRecords('待重新分类的旧记录', priorSnacks) : ''}`;
   }
 
   function inventory() {
@@ -1142,7 +1005,7 @@ dialog::backdrop { background: #172b24a0; }
             <div class="row-actions">${use}${action('buy', item.mode === 'expense' ? '记金额' : '买入')}${remaining || item.mode === 'expense' ? '' : action('stock', '盘点', 'quiet')}</div></article>`;
         }).join('')}</div></section>`;
       }).join('')}
-      ${dayRecords('当天日用品记录', entriesOnDay('supplies'))}`;
+      ${dayRecords('当天日用品记录', entriesOnDay(), '<button type="button" class="quiet" data-view="history">历史记录 →</button>')}`;
   }
 
   const monthLabel = value => Number(value.slice(0, 4)) + ' 年 ' + Number(value.slice(5)) + ' 月';
@@ -1151,7 +1014,7 @@ dialog::backdrop { background: #172b24a0; }
     const today = dateNow();
     const counts = new Map();
     for (const entry of data.entries) {
-      if (!entry.deleted) counts.set(entry.date, (counts.get(entry.date) ?? 0) + 1);
+      if (!entry.deleted && !L.isFoodEntry(entry)) counts.set(entry.date, (counts.get(entry.date) ?? 0) + 1);
     }
     const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
     const displayDay = calendarDay.replaceAll('-', '/') + ' ' + weekdayFormat.format(new Date(calendarDay + 'T12:00:00'));
@@ -1203,10 +1066,7 @@ dialog::backdrop { background: #172b24a0; }
   function reportView() {
     const month = calendarDay.slice(0, 7);
     const result = L.report(data, month);
-    const hasFood = result.food.some(row => row.uses);
     const showMonth = monthLabel(month);
-    const foodTotal = Object.keys(result.foodTotal.known).length || result.foodTotal.unknown
-      ? moneyText(result.foodTotal, result.foodTotal.unknown + ' 笔未填') : '—';
     return `<div class="page-heading">
       <div><h1 class="page-title">月报</h1></div>
       <div class="row-actions">
@@ -1219,14 +1079,6 @@ dialog::backdrop { background: #172b24a0; }
     </div>
     ${dayRecords('当天记录', entriesOnDay())}
     <div class="report-stack">
-      <section class="panel">
-        <div class="section-head"><div><h2>吃饭</h2><p>支出按购买日期入账。</p></div><strong class="report-total num">${html(foodTotal)}</strong></div>
-        ${hasFood ? '<div class="report-grid">' + result.food.filter(row => row.uses).map(row => `
-          <article class="stat-card"><h3>${html(row.label)}</h3>
-            <dl><div><dt>买入</dt><dd>${html(quantityText(row.bought))}</dd></div><div><dt>吃掉</dt><dd>${html(quantityText(row.eaten))}</dd></div>
-            <div><dt>支出</dt><dd class="num">${html(moneyText(row.spent, row.spent.unknown + ' 笔未填'))}</dd></div></dl>
-          </article>`).join('') + '</div>' : '<p class="empty">这个月还没有吃饭记录。</p>'}
-      </section>
       <section class="panel">
         <div class="section-head"><div><h2>日用品</h2><p>月均按 30 天折算。金额按用到的采购批次估算。</p></div></div>
         ${result.supplies.length ? '<div class="supply-stats">' + result.supplies.map(row => {
@@ -1252,17 +1104,14 @@ dialog::backdrop { background: #172b24a0; }
   }
 
   function history() {
-    const filterOptions = [['all', '所有类别'], ['food', '吃饭'], ['supplies', '日用品']];
     const entries = L.ordered(data).reverse().filter(row =>
-      (historyAllDates || row.date === calendarDay) &&
-      (historyFilter === 'all' || (historyFilter === 'food' ? L.isFoodEntry(row) : !L.isFoodEntry(row))));
+      !L.isFoodEntry(row) && (historyAllDates || row.date === calendarDay));
     return `<div class="page-heading"><div><h1 class="page-title">${historyAllDates ? '全部记录' : '当天记录'}</h1></div>
       <div class="row-actions">
         <label class="check"><input type="checkbox" id="history-all"${historyAllDates ? ' checked' : ''}>所有日期</label>
-        <label class="field">筛选<select id="history-filter">${options(filterOptions, historyFilter)}</select></label>
       </div></div>
       <section class="panel">${entries.length ? '<ul class="rows">' + entries.slice(0, historyCount).map(entryRow).join('') + '</ul>'
-        : '<p class="empty">这个类别还没有记录。</p>'}
+        : '<p class="empty">暂无日用品记录。</p>'}
         ${entries.length > historyCount ? '<button type="button" class="quiet" data-history-more>加载更多</button>' : ''}</section>`;
   }
 
@@ -1316,9 +1165,7 @@ dialog::backdrop { background: #172b24a0; }
   }
 
   function render({ resetSettings = false } = {}) {
-    const content = { today: home, stock: inventory, report: reportView, history, settings };
-    const active = document.activeElement;
-    const activeFoodRow = active?.closest('.food-line');
+    const content = { stock: inventory, report: reportView, history, settings };
     const previousSettings = $('#sync-form');
     const settingsDraft = !resetSettings && view === 'settings' && previousSettings ? new FormData(previousSettings) : null;
     const settingsFocus = settingsDraft && previousSettings.contains(document.activeElement) ? document.activeElement.name : '';
@@ -1335,9 +1182,6 @@ dialog::backdrop { background: #172b24a0; }
       form.elements.namedItem(settingsFocus)?.focus({ preventScroll: true });
     }
     if (pickerMonth && jumpDraft) $('#calendar-jump').value = jumpDraft;
-    if (activeFoodRow && active.name) {
-      foodForm(activeFoodRow.dataset.foodRow)?.elements.namedItem(active.name)?.focus({ preventScroll: true });
-    }
     document.querySelectorAll('.navigation [data-view]').forEach(button => {
       if (button.dataset.view === view) button.setAttribute('aria-current', 'page');
       else button.removeAttribute('aria-current');
@@ -1482,169 +1326,39 @@ dialog::backdrop { background: #172b24a0; }
     return value == null || value === '' ? null : Number(value);
   }
 
-  const foodForm = id => main.querySelector(`[data-food-row="${id}"]`);
-
-  function refreshFoodView(day, category) {
-    const count = data.entries.filter(row => !row.deleted && row.date === day).length;
-    for (const button of main.querySelectorAll(`[data-day="${day}"]`)) {
-      const marker = button.querySelector('.day-marker');
-      if (!marker && count) button.insertAdjacentHTML('beforeend', '<span class="day-marker" aria-hidden="true"></span>');
-      if (marker && !count) marker.remove();
-      const date = day + (day === dateNow() ? '（今天）' : '');
-      button.setAttribute('aria-label', date + (count ? '，' + count + ' 条记录' : ''));
-    }
-    if (view !== 'today' || day !== calendarDay) return;
-    const entries = entriesOnDay('food');
-    $('#food-total').textContent = foodTotal(entries);
-    main.querySelector(`[data-food-category="${category}"] .food-subtotal`).textContent = foodTotal(entries.filter(row => row.category === category));
-  }
-
-  function showFoodError(form, message) {
-    const error = form?.querySelector('.food-line-error');
-    if (!error) return;
-    error.textContent = message;
-    error.hidden = !message;
-  }
-
-  function commitFoodLine(id, showInvalid = true) {
-    clearTimeout(foodTimers.get(id));
-    foodTimers.delete(id);
-    const draft = foodDrafts.get(id);
-    if (!draft) return true;
-    const form = foodForm(id);
-    const old = data.entries.find(row => row.id === id);
-    if (old && (old.deleted || old.stamp !== draft.stamp)) {
-      showFoodError(form, '这行已在另一设备更新，请重新打开当前日期。');
-      foodDrafts.delete(id);
-      return false;
-    }
-    let cost;
-    try {
-      cost = draft.flow === 'eat' ? null : L.parseAmount(draft.cost);
-    } catch (error) {
-      showFoodError(form, showInvalid ? error.message : '');
-      return false;
-    }
-    let qty = draft.qty === '' ? null : Number(draft.qty);
-    if (!old && qty == null && cost != null && isMeal(draft.category) && draft.flow === 'both') qty = 1;
-    if (cost == null && qty == null) {
-      showFoodError(form, old ? '请填金额或数量，也可删除这行。' : '');
-      return false;
-    }
-    if (form?.querySelector(':invalid')) {
-      showFoodError(form, '请检查这行的金额或数量。');
-      return false;
-    }
-    const fields = {
-      id, date: draft.date, category: draft.category, type: 'food', flow: draft.flow,
-      cost, currency: cost == null ? null : draft.currency, qty, unit: qty == null ? null : draft.unit,
-      name: draft.name.trim(), note: draft.note.trim()
-    };
-    try {
-      if (!old || Object.entries(fields).some(([key, value]) => old[key] !== value)) {
-        put(makeEntry(fields, old));
-        refreshFoodView(draft.date, draft.category);
-        if (draft.date === calendarDay && view === 'today') {
-          $('#food-status').textContent = '已自动保存';
-          const list = $('#food-names-' + draft.category);
-          if (fields.name && !Array.from(list.options).some(option => option.value === fields.name)) {
-            const option = document.createElement('option');
-            option.value = fields.name;
-            list.append(option);
-          }
-        }
-      }
-      if (form) {
-        form.dataset.stamp = data.entries.find(row => row.id === id).stamp;
-        if (qty != null && form.elements.qty.value === '') form.elements.qty.value = qty;
-        form.querySelector('summary').textContent = qty == null ? '数量等（选填）' : '数量 ' + countText(qty, fields.unit);
-      }
-      foodDrafts.delete(id);
-      showFoodError(form, '');
-      return true;
-    } catch (error) {
-      showFoodError(form, error.message);
-      return false;
-    }
-  }
-
-  function queueFoodLine(form, immediate = false) {
-    const { foodRow: id, date, category, stamp } = form.dataset;
-    const fields = Object.fromEntries(new FormData(form));
-    foodDrafts.set(id, {
-      ...fields, id, date, category, stamp: Number(stamp) || null,
-      cost: form.elements.cost.value, details: form.querySelector('details').open
-    });
-    clearTimeout(foodTimers.get(id));
-    if (immediate) return commitFoodLine(id);
-    foodTimers.set(id, setTimeout(() => commitFoodLine(id, false), 550));
-  }
-
-  function addFoodLine(category, focus = true) {
-    const row = newFoodLine(category);
-    const group = main.querySelector(`[data-food-category="${category}"] .food-category-rows`);
-    group.insertAdjacentHTML('beforeend', foodLine(row));
-    if (focus) foodForm(row.id).elements.name.focus();
-  }
-
-  function removeFoodLine(form) {
-    const { foodRow: id, date, category } = form.dataset;
-    clearTimeout(foodTimers.get(id));
-    foodTimers.delete(id);
-    foodDrafts.delete(id);
-    const row = data.entries.find(entry => entry.id === id && !entry.deleted);
-    if (row) deleteEntry(row);
-    const group = form.parentElement;
-    form.remove();
-    if (!group.children.length) addFoodLine(category, false);
-    refreshFoodView(date, category);
-  }
-
-  function saveFood(fields, date, entry) {
+  function saveLegacyRice(fields, date, entry) {
     const flow = fields.get('flow');
     const qty = optionalNumber(fields, 'qty');
     const cost = flow === 'eat' ? null : L.parseAmount(fields.get('cost'));
-    if (qty == null && cost == null) throw new Error(flow === 'eat' ? '请输入吃掉的数量。' : '请输入金额或数量。');
+    if (qty == null && cost == null) throw new Error(flow === 'eat' ? '请输入消耗的数量。' : '请输入金额或数量。');
     put(makeEntry({
-      type: 'food', category: fields.get('category'), flow, name: fields.get('name').trim(),
+      type: 'food', category: entry.category, flow, name: fields.get('name').trim(),
       date, note: fields.get('note').trim(), qty, unit: fields.get('unit'), cost, currency: fields.get('currency')
     }, entry));
   }
 
-  function editFood(entry) {
-    const oldCategory = [L.legacyRiceCategory, L.legacySnackCategory].find(([key]) => key === entry.category);
-    const categories = oldCategory ? [...L.categories, oldCategory] : L.categories;
-    const defaultUnit = categories.find(([key]) => key === entry.category)?.[2];
-    const form = showEditor('编辑吃饭记录', '', `
-      <div class="form-row">
-        ${selectField('分类', 'category', categories, entry.category)}
-        ${selectField('怎么记', 'flow', foodFlows, entry.flow)}
-      </div>
-      <label class="field">品名（选填）<input name="name" maxlength="60" value="${html(entry.name)}" placeholder="如鸡胸肉、面包"></label>
+  function editLegacyRice(entry) {
+    const form = showEditor('编辑大米旧记录', '', `
+        ${selectField('怎么记', 'flow', riceFlows, entry.flow)}
+      <label class="field">品名（选填）<input name="name" maxlength="60" value="${html(entry.name)}" placeholder="如糙米"></label>
       <div class="form-row">
         ${numericField('数量', 'qty', entry.qty)}
-        ${selectField('单位', 'unit', unitOptions, entry.unit ?? defaultUnit)}
+        ${selectField('单位', 'unit', unitOptions, entry.unit ?? L.legacyRiceCategory[2])}
       </div>
-      <div class="form-row" id="food-cost">
+      <div class="form-row" id="rice-cost">
         ${amountField('实付金额', entry.cost)}
         ${selectField('货币', 'currency', L.currencies, entry.currency ?? currency)}
       </div>
       ${amountTools()}
-      <p class="hint" id="food-hint"></p>
       ${dateField('日期', entry.date)}
-      ${noteField(entry.note)}`, fields => saveFood(fields, fields.get('date'), entry), entry);
+      ${noteField(entry.note)}`, fields => saveLegacyRice(fields, fields.get('date'), entry), entry);
 
     const updateFlow = () => {
       const onlyEat = form.elements.flow.value === 'eat';
-      $('#food-cost').hidden = onlyEat;
+      $('#rice-cost').hidden = onlyEat;
       form.elements.cost.disabled = onlyEat;
-      $('#food-hint').textContent = onlyEat ? '只计入食用量，适合之前已经记过买入的食材。' : '数量和金额可以只填一项。';
     };
     form.elements.flow.addEventListener('change', updateFlow);
-    form.elements.category.addEventListener('change', event => {
-      const category = categories.find(([key]) => key === event.target.value);
-      form.elements.unit.value = category[2];
-    });
     updateFlow();
   }
 
@@ -1890,10 +1604,7 @@ dialog::backdrop { background: #172b24a0; }
     if (!button || button.disabled) return;
     const action = button.dataset;
     if (action.amountOp) applyAmountOperation(button);
-    if ('historyFood' in action) historyFilter = 'food';
     if (action.view) navigate(action.view);
-    if (action.foodAdd) addFoodLine(action.foodAdd);
-    if ('foodRemove' in action) removeFoodLine(button.closest('.food-line'));
     if (action.reportMonth) shiftSelectedMonth(Number(action.reportMonth));
     if (action.dateStep) selectDay(L.moveDate(calendarDay, Number(action.dateStep)), `[data-date-step="${action.dateStep}"]:enabled`);
     if ('datePicker' in action) {
@@ -1918,8 +1629,8 @@ dialog::backdrop { background: #172b24a0; }
     }
     if (action.edit) {
       const entry = data.entries.find(row => row.id === action.edit && !row.deleted);
-      if (entry?.type === 'food') editFood(entry);
-      else if (entry) editSupply(entry.type, itemById(entry.itemId), entry);
+      if (entry?.type === 'food' && !L.isFoodEntry(entry)) editLegacyRice(entry);
+      else if (entry && entry.type !== 'food') editSupply(entry.type, itemById(entry.itemId), entry);
     }
     if ('export' in action) exportBackup();
     if ('import' in action) $('#import-file').click();
@@ -1936,12 +1647,6 @@ dialog::backdrop { background: #172b24a0; }
 
   document.addEventListener('change', event => {
     const field = event.target;
-    if (field.form?.matches('.food-line')) {
-      const elements = field.form.elements;
-      elements.cost.disabled = elements.flow.value === 'eat';
-      elements.cost.labels[0].firstElementChild.textContent = '金额（' + L.lookup(L.currencies, elements.currency.value) + '）';
-      queueFoodLine(field.form, true);
-    }
     if (field.id === 'import-file' && field.files[0]) {
       const file = field.files[0];
       field.value = '';
@@ -1951,11 +1656,6 @@ dialog::backdrop { background: #172b24a0; }
       currency = field.value;
       saveSetting(keys.currency, currency);
       tell('已更新新记录的默认货币');
-    }
-    if (field.id === 'history-filter') {
-      historyFilter = field.value;
-      historyCount = 30;
-      render();
     }
     if (field.id === 'history-all') {
       historyAllDates = field.checked;
@@ -1967,7 +1667,6 @@ dialog::backdrop { background: #172b24a0; }
   document.addEventListener('input', event => {
     const field = event.target;
     if (field.matches('[data-amount-input]')) updateAmountPreview(field);
-    if (field instanceof HTMLInputElement && field.form?.matches('.food-line')) queueFoodLine(field.form);
   });
 
   document.addEventListener('pointerdown', event => {
@@ -1988,22 +1687,10 @@ dialog::backdrop { background: #172b24a0; }
     if (event.relatedTarget !== field.form.elements.cost && !tools.contains(event.relatedTarget)) tools.hidden = true;
   });
 
-  document.addEventListener('keydown', event => {
-    const field = event.target;
-    if (event.key !== 'Enter' || event.isComposing || !field.form?.matches('.food-line') || !['name', 'cost'].includes(field.name)) return;
-    event.preventDefault();
-    if (queueFoodLine(field.form, true) || field.name === 'name') addFoodLine(field.form.dataset.category);
-  });
-
   document.addEventListener('submit', event => {
     if (event.target.id === 'calendar-form') {
       event.preventDefault();
       selectDay(new FormData(event.target).get('date'));
-      return;
-    }
-    if (event.target.matches('.food-line')) {
-      event.preventDefault();
-      queueFoodLine(event.target, true);
       return;
     }
     if (event.target.id !== 'sync-form') return;
@@ -2017,10 +1704,6 @@ dialog::backdrop { background: #172b24a0; }
       return;
     }
     void runSync({ repo, token }, fields.has('remember'));
-  });
-
-  window.addEventListener('pagehide', () => {
-    for (const id of foodTimers.keys()) commitFoodLine(id);
   });
 
   window.addEventListener('storage', event => {
